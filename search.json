@@ -1,75 +1,5 @@
 [
   {
-    "objectID": "go-version-release.html",
-    "href": "go-version-release.html",
-    "title": "Go Version and Release",
-    "section": "",
-    "text": "Standalone composite action for pure Go releases. It resolves a semantic version, optionally validates strict progression from the latest semver tag, creates/pushes the release tag, updates floating major/minor tags, runs GoReleaser for native publishing (GitHub Releases/Homebrew/Scoop via .goreleaser.yml), and can also publish generated .deb artifacts to a separate GitHub repository as a structured apt repository."
-  },
-  {
-    "objectID": "go-version-release.html#usage",
-    "href": "go-version-release.html#usage",
-    "title": "Go Version and Release",
-    "section": "Usage",
-    "text": "Usage\nCopy the following to .github/workflows/go-version-release.yml:\nname: Go Version and Release\n\non:\n  push:\n    tags:\n      - 'v*'\n  workflow_dispatch:\n    inputs:\n      version:\n        description: 'Exact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to bump a component.'\n        required: false\n        type: string\n      bump_type:\n        description: 'Component to bump. Choose none when entering an exact version.'\n        required: false\n        type: choice\n        default: none\n        options:\n          - none\n          - patch\n          - minor\n          - major\n      version_force:\n        description: 'Allow a non-sequential version, such as a downgrade or skipped increment.'\n        required: false\n        type: boolean\n        default: false\n      go_version:\n        description: 'Go version to install (e.g. 1.27).'\n        required: false\n        type: string\n        default: '1.27'\n      goreleaser_config:\n        description: 'GoReleaser config path (e.g. .goreleaser.yml).'\n        required: false\n        type: string\n        default: '.goreleaser.yml'\n      apt_repo:\n        description: 'APT target repository as owner/name; leave blank to skip APT publishing.'\n        required: false\n        type: string\n\njobs:\n  release:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n      - uses: MiguelRodo/actions/go-version-release@v3\n        with:\n          github_token: ${{ secrets.GITHUB_TOKEN }}\n          apt_repo_token: ${{ secrets.APT_REPO_TOKEN }}\n          apt_signing_key: ${{ secrets.APT_SIGNING_KEY }}\n          apt_signing_key_passphrase: ${{ secrets.APT_SIGNING_KEY_PASSPHRASE }}\n          scoop_token: ${{ secrets.SCOOP_TAP_TOKEN }}\n          homebrew_token: ${{ secrets.HOMEBREW_TAP_TOKEN }}\n          version: ${{ inputs.version }}\n          bump_type: ${{ inputs.bump_type != 'none' && inputs.bump_type || '' }}\n          version_force: ${{ inputs.version_force }}\n          go_version: ${{ inputs.go_version }}\n          goreleaser_config: ${{ inputs.goreleaser_config }}\n          apt_repo: ${{ inputs.apt_repo }}\n\n[!IMPORTANT] Use fetch-depth: 0 on checkout so the action can inspect existing tags.\nThis action currently supports Linux runners only. Use a Linux runner such as ubuntu-latest."
-  },
-  {
-    "objectID": "go-version-release.html#inputs",
-    "href": "go-version-release.html#inputs",
-    "title": "Go Version and Release",
-    "section": "Inputs",
-    "text": "Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ngithub_token\nGitHub token for pushing tags and publishing releases.\nYes\n—\n\n\napt_repo_token\nToken with write access to apt_repo; defaults to github_token.\nNo\n\"\"\n\n\napt_signing_key\nASCII-armoured GPG private key for signing APT metadata; leave blank for unsigned metadata.\nNo\n\"\"\n\n\napt_signing_key_passphrase\nPassphrase for apt_signing_key; leave blank for an unencrypted key.\nNo\n\"\"\n\n\nversion\nExact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to use bump_type.\nNo\n\"\"\n\n\nbump_type\nVersion component to bump: patch, minor, or major. Leave blank when version is set.\nNo\n\"\"\n\n\nversion_force\nSet true to allow non-sequential versions (e.g. downgrades or skipped increments).\nNo\nfalse\n\n\ngo_version\nGo version to install (e.g. 1.27).\nNo\n1.27\n\n\napt_repo\nAPT target repository as owner/name; leave blank to skip APT publishing.\nNo\n\"\"\n\n\ngoreleaser_config\nPath to the GoReleaser config file (e.g. .goreleaser.yml).\nNo\n.goreleaser.yml\n\n\nscoop_token\nToken for publishing Scoop manifests to an external repository.\nNo\n\"\"\n\n\nhomebrew_token\nToken for publishing Homebrew formulae to an external repository.\nNo\n\"\""
-  },
-  {
-    "objectID": "go-version-release.html#outputs",
-    "href": "go-version-release.html#outputs",
-    "title": "Go Version and Release",
-    "section": "Outputs",
-    "text": "Outputs\n\n\n\nOutput\nDescription\n\n\n\n\nversion\nReleased version without a leading v (e.g. 1.2.3).\n\n\ntag\nGit tag that was created or reused (e.g. v1.2.3)."
-  },
-  {
-    "objectID": "go-version-release.html#version-resolution",
-    "href": "go-version-release.html#version-resolution",
-    "title": "Go Version and Release",
-    "section": "Version resolution",
-    "text": "Version resolution\n\nIf bump_type is provided, the action computes the next version from the latest semver tag using scripts/apply-version-bump.sh.\nIf version is provided, it is used directly (after stripping optional leading v).\nIf neither is provided, tag-triggered workflows use github.ref_name.\nIf both are provided, the action fails."
-  },
-  {
-    "objectID": "go-version-release.html#version-progression-guard",
-    "href": "go-version-release.html#version-progression-guard",
-    "title": "Go Version and Release",
-    "section": "Version progression guard",
-    "text": "Version progression guard\nBy default the action validates the new version against the latest previous semver tag using scripts/check-version-progression.sh. Set version_force: true to skip that guard and allow a non-sequential version."
-  },
-  {
-    "objectID": "go-version-release.html#tag-behavior",
-    "href": "go-version-release.html#tag-behavior",
-    "title": "Go Version and Release",
-    "section": "Tag behavior",
-    "text": "Tag behavior\nThe action creates or reuses the release tag vX.Y.Z and also updates floating tags:\n\nvX\nvX.Y\n\nFor example, releasing v1.2.3 updates v1 and v1.2 to point to the same commit.\nThe action works for both:\n\ntag-driven workflows (push.tags, where the tag name becomes the release version)\nmanual workflow_dispatch runs (where you provide version or bump_type)\n\nThe composite action is intended to run on Linux GitHub Actions runners. It validates runner.os == Linux before continuing because its release asset collection and APT publishing steps rely on Linux/GNU tooling."
-  },
-  {
-    "objectID": "go-version-release.html#release-assets",
-    "href": "go-version-release.html#release-assets",
-    "title": "Go Version and Release",
-    "section": "Release assets",
-    "text": "Release assets\nGoReleaser is run with release --clean --skip=announce, so GoReleaser natively handles publishing GitHub Releases plus optional Homebrew and Scoop targets configured in your .goreleaser.yml.\nThis action still relies on GoReleaser output in dist/ for apt publishing, so you should continue generating .deb artifacts with GoReleaser nfpms.\nTo publish Homebrew and Scoop, define native GoReleaser brews: and scoops: blocks in your .goreleaser.yml, and pass the required tokens.\n\nRecommended GoReleaser outputs\nTo satisfy downstream consumers and apt publication, configure GoReleaser to emit:\n\nLinux tar.gz archives for each supported architecture (for example amd64, arm64)\nmacOS tar.gz archives\nWindows zip archives\n.deb packages for each Debian target architecture you support\na checksum manifest (for example checksums.txt or SHA256SUMS)\n\nExample asset names typically look like:\n\nmyapp_1.2.3_linux_amd64.tar.gz\nmyapp_1.2.3_darwin_arm64.tar.gz\nmyapp_1.2.3_windows_amd64.zip\nmyapp_1.2.3_linux_amd64.deb\nchecksums.txt\n\nOne way to produce those artifacts is with a GoReleaser config that defines builds, archives, nfpms, and checksums."
-  },
-  {
-    "objectID": "go-version-release.html#optional-apt-publishing",
-    "href": "go-version-release.html#optional-apt-publishing",
-    "title": "Go Version and Release",
-    "section": "Optional apt publishing",
-    "text": "Optional apt publishing\nWhen apt_repo is set, the action:\n\nFinds generated .deb artifacts in dist/\nClones the target repository’s main branch\nPublishes .deb files under pool/main/&lt;bucket&gt;/\nRegenerates architecture-specific Packages / Packages.gz indexes in dists/stable/main/binary-&lt;arch&gt;/\nRegenerates dists/stable/Release with all detected architectures\nWhen apt_signing_key is provided, signs the Release file to produce dists/stable/InRelease (clearsigned) and dists/stable/Release.gpg (detached ASCII-armoured signature)\nCommits and pushes the updated apt repository contents\n\nThe same .deb files remain attached to the GitHub Release as downloadable assets.\nNotes:\n\ngithub_token is used for tag/release/current-repository operations.\nFor apt_repo clone/push operations, the action uses apt_repo_token when provided; otherwise it falls back to github_token.\nFor the initial target repository described in this repo, set apt_repo to MiguelRodo/apt-miguelrodo.\nWhen apt_signing_key is omitted, the action publishes only the unsigned Release file and removes any stale InRelease / Release.gpg. Use this mode for repositories that do not require signature verification.\nThe public key published as KEY.gpg in the apt repository must match the private key supplied via apt_signing_key. To extract the public key from your private key and commit it to the apt repository, run:\ngpg --export --armor &lt;FINGERPRINT&gt; &gt; KEY.gpg\nwhere &lt;FINGERPRINT&gt; is the fingerprint of your signing key. Users should install the key into a scoped keyring and reference it with signed-by= in their apt source entry:\n# Install the repository public key (scoped — only trusted for this repo)\nsudo install -dm755 /etc/apt/keyrings\ngpg --dearmor &lt; KEY.gpg | sudo tee /etc/apt/keyrings/myrepo.gpg &gt; /dev/null\nThen add the source with signed-by= in /etc/apt/sources.list.d/myrepo.list:\ndeb [signed-by=/etc/apt/keyrings/myrepo.gpg] https://&lt;apt-repo-url&gt; stable main\nThis limits trust to this specific repository and avoids adding the key as globally trusted (as would be the case with /etc/apt/trusted.gpg.d/)."
-  },
-  {
-    "objectID": "go-version-release.html#why-use-this-action-vs-goreleasergoreleaser-action",
-    "href": "go-version-release.html#why-use-this-action-vs-goreleasergoreleaser-action",
-    "title": "Go Version and Release",
-    "section": "Why use this action vs goreleaser/goreleaser-action?",
-    "text": "Why use this action vs goreleaser/goreleaser-action?\nThis action adds release workflow capabilities around GoReleaser:\n\nVersion management: resolves explicit or bumped semver versions and can enforce strict progression.\nFloating tags: automatically updates vX and vX.Y aliases alongside vX.Y.Z.\nAPT repository management: publishes .deb artifacts to a full apt repository layout and can sign metadata (Release, InRelease, Release.gpg) with GPG.\n\nUse GoReleaser config (.goreleaser.yml) for native publishers such as GitHub Releases, Homebrew, and Scoop."
-  },
-  {
     "objectID": "CONTRIBUTING.html",
     "href": "CONTRIBUTING.html",
     "title": "Contributing",
@@ -126,60 +56,46 @@
     "text": "Each action documents the minimum token scopes it requires. Never grant broader scopes than necessary:\n\nprebuild-devcontainer — contents: write, packages: write\nversion-release — contents: write\npublish-quarto-site — contents: write, pages: write\n\n\n\n\nFloating tags (e.g. @v3) are convenient but can be updated at any time. For environments with strict supply-chain requirements, pin to a specific commit SHA:\nuses: MiguelRodo/actions/prebuild-devcontainer@&lt;full-commit-sha&gt;\nFind the SHA for any release on the Releases page or by running:\ngit ls-remote https://github.com/MiguelRodo/actions refs/tags/v3"
   },
   {
-    "objectID": "r-version-release.html",
-    "href": "r-version-release.html",
-    "title": "R Version and Release",
+    "objectID": "version-release.html",
+    "href": "version-release.html",
+    "title": "Version and Release",
     "section": "",
-    "text": "Bumps the version in an R DESCRIPTION file, builds the R package as a tarball, creates a versioned git tag with floating major/minor aliases, and publishes a GitHub Release containing the .tar.gz package artifact.\nThis makes it convenient for users to install that specific version (e.g. using remotes::install_github() or similar)."
+    "text": "A composite GitHub Action that:"
   },
   {
-    "objectID": "r-version-release.html#usage",
-    "href": "r-version-release.html#usage",
-    "title": "R Version and Release",
-    "section": "Usage",
-    "text": "Usage\nFor a manual run, either enter an exact version or choose a component to bump.\nname: R Version and Release\n\non:\n  push:\n    tags:\n      - 'v[0-9]+.[0-9]+.[0-9]+'\n  workflow_dispatch:\n    inputs:\n      version:\n        description: 'Exact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to bump a component.'\n        required: false\n        type: string\n      bump_type:\n        description: 'Component to bump. Choose none when entering an exact version.'\n        required: false\n        type: choice\n        default: none\n        options:\n          - none\n          - patch\n          - minor\n          - major\n      version_force:\n        description: 'Allow a non-sequential version, such as a downgrade or skipped increment.'\n        required: false\n        type: boolean\n        default: false\n\njobs:\n  release:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n      - uses: MiguelRodo/actions/r-version-release@v3\n        with:\n          github_token: ${{ secrets.GITHUB_TOKEN }}\n          version: ${{ inputs.version }}\n          bump_type: ${{ inputs.bump_type != 'none' && inputs.bump_type || '' }}\n          version_force: ${{ inputs.version_force }}"
+    "objectID": "version-release.html#quick-start",
+    "href": "version-release.html#quick-start",
+    "title": "Version and Release",
+    "section": "Quick Start",
+    "text": "Quick Start\nCopy examples/version-release.yml into .github/workflows/version-release.yml and adjust the optional version inputs as needed."
   },
   {
-    "objectID": "r-version-release.html#inputs",
-    "href": "r-version-release.html#inputs",
-    "title": "R Version and Release",
+    "objectID": "version-release.html#permissions",
+    "href": "version-release.html#permissions",
+    "title": "Version and Release",
+    "section": "Permissions",
+    "text": "Permissions\nThe calling workflow needs the following permission:\n\n\n\n\n\n\n\nPermission\nWhy it is needed\n\n\n\n\ncontents: write\nPush version-bump commits, create/update tags, and publish the GitHub Release.\n\n\n\npermissions:\n  contents: write\n\nVersion pinning: For stricter supply-chain security, pin to a specific commit SHA instead of a floating tag:\nuses: MiguelRodo/actions/version-release@&lt;full-commit-sha&gt;"
+  },
+  {
+    "objectID": "version-release.html#inputs",
+    "href": "version-release.html#inputs",
+    "title": "Version and Release",
     "section": "Inputs",
-    "text": "Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ngithub_token\nGitHub token for pushing tags and publishing releases.\nYes\n—\n\n\nversion\nExact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to use bump_type.\nNo\n\"\"\n\n\nbump_type\nVersion component to bump: patch, minor, or major. Leave blank when version is set.\nNo\n\"\"\n\n\nversion_force\nSet true to allow non-sequential versions (e.g. downgrades or skipped increments).\nNo\nfalse"
+    "text": "Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ngithub_token\nGitHub token for pushing tags and creating releases.\nYes\n—\n\n\nversion\nExact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to use bump_type. Overridden per package by python_version or r_version.\nNo\n\"\"\n\n\nbump_type\nVersion component to bump: patch, minor, or major. Leave blank when version is set.\nNo\n\"\"\n\n\npython_version\nOptional exact Python version in X.Y.Z form; overrides version.\nNo\n\"\"\n\n\nr_version\nOptional exact R version in X.Y.Z form; overrides version.\nNo\n\"\"\n\n\nversion_force\nSet true to allow non-sequential versions (e.g. downgrades or skipped increments).\nNo\nfalse"
   },
   {
-    "objectID": "r-version-release.html#outputs",
-    "href": "r-version-release.html#outputs",
-    "title": "R Version and Release",
+    "objectID": "version-release.html#outputs",
+    "href": "version-release.html#outputs",
+    "title": "Version and Release",
     "section": "Outputs",
     "text": "Outputs\n\n\n\nOutput\nDescription\n\n\n\n\nversion\nReleased version without a leading v (e.g. 1.2.3).\n\n\ntag\nGit tag that was created (e.g. v1.2.3)."
   },
   {
-    "objectID": "setup-project-infrastructure.html",
-    "href": "setup-project-infrastructure.html",
-    "title": "Setup Project Infrastructure",
-    "section": "",
-    "text": "Bootstraps new multi-repo workspaces by linking the working repository, container build pipeline, package caches, and repository workspace configuration.\nThe action delegates repository cloning/branch creation plus workspace/Codespaces configuration to repos. The template repository is cloned through the same authenticated path, then its complete .devcontainer/ is copied into the builder. setupmjr is used only for the prebuild workflow that it already owns. Interactive README scaffolding is deliberately left out of the unattended action.\nRequired delegated operations fail closed. Rerunning the action is safe: requested repos.list entries are only added when absent, and unchanged repositories are not committed again."
-  },
-  {
-    "objectID": "setup-project-infrastructure.html#usage",
-    "href": "setup-project-infrastructure.html#usage",
-    "title": "Setup Project Infrastructure",
-    "section": "Usage",
-    "text": "Usage\nname: Bootstrap Project Environment\n\non:\n  workflow_dispatch:\n\njobs:\n  bootstrap:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: MiguelRodo/actions/setup-project-infrastructure@v3\n        with:\n          working_repo: \"owner/target-compendium@main\"\n          template_repo: \"owner/template-repo@main\"\n          builder_repo: \"owner/devcontainer-builds@target-compendium\"\n          gh_token: ${{ secrets.PAT_TOKEN }}"
-  },
-  {
-    "objectID": "setup-project-infrastructure.html#inputs",
-    "href": "setup-project-infrastructure.html#inputs",
-    "title": "Setup Project Infrastructure",
-    "section": "Inputs",
-    "text": "Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\nworking_repo\nThe primary coding/compendium repository and target branch we are setting up.\nYes\n—\n\n\ntemplate_repo\nThe base template source supplying the boilerplate .devcontainer/ layout.\nYes\n—\n\n\nbuilder_repo\nThe repository designated to compile the Docker image and host it on GHCR.\nNo\n\"\"\n\n\nconfig_repo\nThe destination repository where the active workspace devcontainer.json will be written.\nNo\n\"\"\n\n\nrenv_pkgs\nSemicolon/comma-separated list of standalone R packages to inject into renv-cache.\nNo\n\"\"\n\n\nrenv_repos\nSemicolon/comma-separated list of lockfile repositories to cache via renv-cache.\nNo\n\"\"\n\n\nrepos_list\nSemicolon/comma-separated list of external sub-repositories/branches to track.\nNo\n\"\"\n\n\ngh_token\nA Classic PAT (or Fine-Grained PAT) with write access across all involved repositories.\nYes\n—"
-  },
-  {
-    "objectID": "setup-project-infrastructure.html#outputs",
-    "href": "setup-project-infrastructure.html#outputs",
-    "title": "Setup Project Infrastructure",
-    "section": "Outputs",
-    "text": "Outputs\n\nWorking, builder, config, and template repositories are cloned or have requested branches created by repos.\nThe full template .devcontainer/, including dotfiles, is copied into the builder.\nrepos.list, Codespaces permissions, and entire-project.code-workspace are managed by repos.\nA separate builder receives .github/workflows/prebuild-devcontainer.yml via setupmjr repo action prebuild-devcontainer.\nA separate config repository is pointed at the builder GHCR image.\nJob summary details are written to the GitHub Actions UI."
+    "objectID": "version-release.html#how-it-works",
+    "href": "version-release.html#how-it-works",
+    "title": "Version and Release",
+    "section": "How it works",
+    "text": "How it works\n\nTrigger: tag push (v*)\nThe version is taken directly from the pushed tag (e.g. v1.2.3 → 1.2.3). The version and bump_type inputs are ignored.\n\n\nTrigger: workflow_dispatch\nExactly one of the following must be supplied:\n\nversion — use an explicit version for all packages (e.g. 1.2.3).\nbump_type — derive the new version by bumping the most recent semver git tag.\n\nThe python_version and r_version inputs always override the global version for their respective packages.\n\n\nPython package (pyproject.toml)\nIf pyproject.toml is present in the repository root, the action reads the current version = \"X.Y.Z\" field and updates it to the resolved Python version. If the file is absent the step is silently skipped.\n\n\nR package (DESCRIPTION)\nIf DESCRIPTION is present in the repository root, the action reads the current Version: X.Y.Z field and updates it to the resolved R version. If the file is absent the step is silently skipped.\n\n\nVersion precedence (per package)\n\n\n\nPriority\nSource\n\n\n\n\n1 (highest)\npython_version / r_version input\n\n\n2\nGlobal version input\n\n\n3\nBump the current file version using bump_type\n\n\n4\nUse the tag pushed (tag-push trigger)"
   },
   {
     "objectID": "apt-repo-prune.html",
@@ -294,88 +210,137 @@
     "text": "Why use this action vs standard cargo tools?\nThis action adds comprehensive release workflow capabilities:\n\nVersion management: resolves explicit or bumped semver versions and can enforce strict progression.\nCargo updates: automatically bumps and commits Cargo.toml.\nFloating tags: automatically updates vX and vX.Y aliases alongside vX.Y.Z.\nAPT repository management: publishes .deb artifacts to a full apt repository layout and can sign metadata (Release, InRelease, Release.gpg) with GPG."
   },
   {
-    "objectID": "version-release.html",
-    "href": "version-release.html",
-    "title": "Version and Release",
+    "objectID": "go-version-release.html",
+    "href": "go-version-release.html",
+    "title": "Go Version and Release",
     "section": "",
-    "text": "A composite GitHub Action that:"
+    "text": "Standalone composite action for pure Go releases. It resolves a semantic version, optionally validates strict progression from the latest semver tag, creates/pushes the release tag, updates floating major/minor tags, runs GoReleaser for native publishing (GitHub Releases/Homebrew/Scoop via .goreleaser.yml), and can also publish generated .deb artifacts to a separate GitHub repository as a structured apt repository."
   },
   {
-    "objectID": "version-release.html#quick-start",
-    "href": "version-release.html#quick-start",
-    "title": "Version and Release",
-    "section": "Quick Start",
-    "text": "Quick Start\nCopy examples/version-release.yml into .github/workflows/version-release.yml and adjust the optional version inputs as needed."
+    "objectID": "go-version-release.html#usage",
+    "href": "go-version-release.html#usage",
+    "title": "Go Version and Release",
+    "section": "Usage",
+    "text": "Usage\nCopy the following to .github/workflows/go-version-release.yml:\nname: Go Version and Release\n\non:\n  push:\n    tags:\n      - 'v*'\n  workflow_dispatch:\n    inputs:\n      version:\n        description: 'Exact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to bump a component.'\n        required: false\n        type: string\n      bump_type:\n        description: 'Component to bump. Choose none when entering an exact version.'\n        required: false\n        type: choice\n        default: none\n        options:\n          - none\n          - patch\n          - minor\n          - major\n      version_force:\n        description: 'Allow a non-sequential version, such as a downgrade or skipped increment.'\n        required: false\n        type: boolean\n        default: false\n      go_version:\n        description: 'Go version to install (e.g. 1.27).'\n        required: false\n        type: string\n        default: '1.27'\n      goreleaser_config:\n        description: 'GoReleaser config path (e.g. .goreleaser.yml).'\n        required: false\n        type: string\n        default: '.goreleaser.yml'\n      apt_repo:\n        description: 'APT target repository as owner/name; leave blank to skip APT publishing.'\n        required: false\n        type: string\n\njobs:\n  release:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n      - uses: MiguelRodo/actions/go-version-release@v3\n        with:\n          github_token: ${{ secrets.GITHUB_TOKEN }}\n          apt_repo_token: ${{ secrets.APT_REPO_TOKEN }}\n          apt_signing_key: ${{ secrets.APT_SIGNING_KEY }}\n          apt_signing_key_passphrase: ${{ secrets.APT_SIGNING_KEY_PASSPHRASE }}\n          scoop_token: ${{ secrets.SCOOP_TAP_TOKEN }}\n          homebrew_token: ${{ secrets.HOMEBREW_TAP_TOKEN }}\n          version: ${{ inputs.version }}\n          bump_type: ${{ inputs.bump_type != 'none' && inputs.bump_type || '' }}\n          version_force: ${{ inputs.version_force }}\n          go_version: ${{ inputs.go_version }}\n          goreleaser_config: ${{ inputs.goreleaser_config }}\n          apt_repo: ${{ inputs.apt_repo }}\n\n[!IMPORTANT] Use fetch-depth: 0 on checkout so the action can inspect existing tags.\nThis action currently supports Linux runners only. Use a Linux runner such as ubuntu-latest."
   },
   {
-    "objectID": "version-release.html#permissions",
-    "href": "version-release.html#permissions",
-    "title": "Version and Release",
-    "section": "Permissions",
-    "text": "Permissions\nThe calling workflow needs the following permission:\n\n\n\n\n\n\n\nPermission\nWhy it is needed\n\n\n\n\ncontents: write\nPush version-bump commits, create/update tags, and publish the GitHub Release.\n\n\n\npermissions:\n  contents: write\n\nVersion pinning: For stricter supply-chain security, pin to a specific commit SHA instead of a floating tag:\nuses: MiguelRodo/actions/version-release@&lt;full-commit-sha&gt;"
-  },
-  {
-    "objectID": "version-release.html#inputs",
-    "href": "version-release.html#inputs",
-    "title": "Version and Release",
+    "objectID": "go-version-release.html#inputs",
+    "href": "go-version-release.html#inputs",
+    "title": "Go Version and Release",
     "section": "Inputs",
-    "text": "Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ngithub_token\nGitHub token for pushing tags and creating releases.\nYes\n—\n\n\nversion\nExact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to use bump_type. Overridden per package by python_version or r_version.\nNo\n\"\"\n\n\nbump_type\nVersion component to bump: patch, minor, or major. Leave blank when version is set.\nNo\n\"\"\n\n\npython_version\nOptional exact Python version in X.Y.Z form; overrides version.\nNo\n\"\"\n\n\nr_version\nOptional exact R version in X.Y.Z form; overrides version.\nNo\n\"\"\n\n\nversion_force\nSet true to allow non-sequential versions (e.g. downgrades or skipped increments).\nNo\nfalse"
+    "text": "Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ngithub_token\nGitHub token for pushing tags and publishing releases.\nYes\n—\n\n\napt_repo_token\nToken with write access to apt_repo; defaults to github_token.\nNo\n\"\"\n\n\napt_signing_key\nASCII-armoured GPG private key for signing APT metadata; leave blank for unsigned metadata.\nNo\n\"\"\n\n\napt_signing_key_passphrase\nPassphrase for apt_signing_key; leave blank for an unencrypted key.\nNo\n\"\"\n\n\nversion\nExact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to use bump_type.\nNo\n\"\"\n\n\nbump_type\nVersion component to bump: patch, minor, or major. Leave blank when version is set.\nNo\n\"\"\n\n\nversion_force\nSet true to allow non-sequential versions (e.g. downgrades or skipped increments).\nNo\nfalse\n\n\ngo_version\nGo version to install (e.g. 1.27).\nNo\n1.27\n\n\napt_repo\nAPT target repository as owner/name; leave blank to skip APT publishing.\nNo\n\"\"\n\n\ngoreleaser_config\nPath to the GoReleaser config file (e.g. .goreleaser.yml).\nNo\n.goreleaser.yml\n\n\nscoop_token\nToken for publishing Scoop manifests to an external repository.\nNo\n\"\"\n\n\nhomebrew_token\nToken for publishing Homebrew formulae to an external repository.\nNo\n\"\""
   },
   {
-    "objectID": "version-release.html#outputs",
-    "href": "version-release.html#outputs",
-    "title": "Version and Release",
+    "objectID": "go-version-release.html#outputs",
+    "href": "go-version-release.html#outputs",
+    "title": "Go Version and Release",
     "section": "Outputs",
-    "text": "Outputs\n\n\n\nOutput\nDescription\n\n\n\n\nversion\nReleased version without a leading v (e.g. 1.2.3).\n\n\ntag\nGit tag that was created (e.g. v1.2.3)."
+    "text": "Outputs\n\n\n\nOutput\nDescription\n\n\n\n\nversion\nReleased version without a leading v (e.g. 1.2.3).\n\n\ntag\nGit tag that was created or reused (e.g. v1.2.3)."
   },
   {
-    "objectID": "version-release.html#how-it-works",
-    "href": "version-release.html#how-it-works",
-    "title": "Version and Release",
-    "section": "How it works",
-    "text": "How it works\n\nTrigger: tag push (v*)\nThe version is taken directly from the pushed tag (e.g. v1.2.3 → 1.2.3). The version and bump_type inputs are ignored.\n\n\nTrigger: workflow_dispatch\nExactly one of the following must be supplied:\n\nversion — use an explicit version for all packages (e.g. 1.2.3).\nbump_type — derive the new version by bumping the most recent semver git tag.\n\nThe python_version and r_version inputs always override the global version for their respective packages.\n\n\nPython package (pyproject.toml)\nIf pyproject.toml is present in the repository root, the action reads the current version = \"X.Y.Z\" field and updates it to the resolved Python version. If the file is absent the step is silently skipped.\n\n\nR package (DESCRIPTION)\nIf DESCRIPTION is present in the repository root, the action reads the current Version: X.Y.Z field and updates it to the resolved R version. If the file is absent the step is silently skipped.\n\n\nVersion precedence (per package)\n\n\n\nPriority\nSource\n\n\n\n\n1 (highest)\npython_version / r_version input\n\n\n2\nGlobal version input\n\n\n3\nBump the current file version using bump_type\n\n\n4\nUse the tag pushed (tag-push trigger)"
+    "objectID": "go-version-release.html#version-resolution",
+    "href": "go-version-release.html#version-resolution",
+    "title": "Go Version and Release",
+    "section": "Version resolution",
+    "text": "Version resolution\n\nIf bump_type is provided, the action computes the next version from the latest semver tag using scripts/apply-version-bump.sh.\nIf version is provided, it is used directly (after stripping optional leading v).\nIf neither is provided, tag-triggered workflows use github.ref_name.\nIf both are provided, the action fails."
   },
   {
-    "objectID": "publish-quarto-site.html",
-    "href": "publish-quarto-site.html",
-    "title": "Publish Quarto Site",
+    "objectID": "go-version-release.html#version-progression-guard",
+    "href": "go-version-release.html#version-progression-guard",
+    "title": "Go Version and Release",
+    "section": "Version progression guard",
+    "text": "Version progression guard\nBy default the action validates the new version against the latest previous semver tag using scripts/check-version-progression.sh. Set version_force: true to skip that guard and allow a non-sequential version."
+  },
+  {
+    "objectID": "go-version-release.html#tag-behavior",
+    "href": "go-version-release.html#tag-behavior",
+    "title": "Go Version and Release",
+    "section": "Tag behavior",
+    "text": "Tag behavior\nThe action creates or reuses the release tag vX.Y.Z and also updates floating tags:\n\nvX\nvX.Y\n\nFor example, releasing v1.2.3 updates v1 and v1.2 to point to the same commit.\nThe action works for both:\n\ntag-driven workflows (push.tags, where the tag name becomes the release version)\nmanual workflow_dispatch runs (where you provide version or bump_type)\n\nThe composite action is intended to run on Linux GitHub Actions runners. It validates runner.os == Linux before continuing because its release asset collection and APT publishing steps rely on Linux/GNU tooling."
+  },
+  {
+    "objectID": "go-version-release.html#release-assets",
+    "href": "go-version-release.html#release-assets",
+    "title": "Go Version and Release",
+    "section": "Release assets",
+    "text": "Release assets\nGoReleaser is run with release --clean --skip=announce, so GoReleaser natively handles publishing GitHub Releases plus optional Homebrew and Scoop targets configured in your .goreleaser.yml.\nThis action still relies on GoReleaser output in dist/ for apt publishing, so you should continue generating .deb artifacts with GoReleaser nfpms.\nTo publish Homebrew and Scoop, define native GoReleaser brews: and scoops: blocks in your .goreleaser.yml, and pass the required tokens.\n\nRecommended GoReleaser outputs\nTo satisfy downstream consumers and apt publication, configure GoReleaser to emit:\n\nLinux tar.gz archives for each supported architecture (for example amd64, arm64)\nmacOS tar.gz archives\nWindows zip archives\n.deb packages for each Debian target architecture you support\na checksum manifest (for example checksums.txt or SHA256SUMS)\n\nExample asset names typically look like:\n\nmyapp_1.2.3_linux_amd64.tar.gz\nmyapp_1.2.3_darwin_arm64.tar.gz\nmyapp_1.2.3_windows_amd64.zip\nmyapp_1.2.3_linux_amd64.deb\nchecksums.txt\n\nOne way to produce those artifacts is with a GoReleaser config that defines builds, archives, nfpms, and checksums."
+  },
+  {
+    "objectID": "go-version-release.html#optional-apt-publishing",
+    "href": "go-version-release.html#optional-apt-publishing",
+    "title": "Go Version and Release",
+    "section": "Optional apt publishing",
+    "text": "Optional apt publishing\nWhen apt_repo is set, the action:\n\nFinds generated .deb artifacts in dist/\nClones the target repository’s main branch\nPublishes .deb files under pool/main/&lt;bucket&gt;/\nRegenerates architecture-specific Packages / Packages.gz indexes in dists/stable/main/binary-&lt;arch&gt;/\nRegenerates dists/stable/Release with all detected architectures\nWhen apt_signing_key is provided, signs the Release file to produce dists/stable/InRelease (clearsigned) and dists/stable/Release.gpg (detached ASCII-armoured signature)\nCommits and pushes the updated apt repository contents\n\nThe same .deb files remain attached to the GitHub Release as downloadable assets.\nNotes:\n\ngithub_token is used for tag/release/current-repository operations.\nFor apt_repo clone/push operations, the action uses apt_repo_token when provided; otherwise it falls back to github_token.\nFor the initial target repository described in this repo, set apt_repo to MiguelRodo/apt-miguelrodo.\nWhen apt_signing_key is omitted, the action publishes only the unsigned Release file and removes any stale InRelease / Release.gpg. Use this mode for repositories that do not require signature verification.\nThe public key published as KEY.gpg in the apt repository must match the private key supplied via apt_signing_key. To extract the public key from your private key and commit it to the apt repository, run:\ngpg --export --armor &lt;FINGERPRINT&gt; &gt; KEY.gpg\nwhere &lt;FINGERPRINT&gt; is the fingerprint of your signing key. Users should install the key into a scoped keyring and reference it with signed-by= in their apt source entry:\n# Install the repository public key (scoped — only trusted for this repo)\nsudo install -dm755 /etc/apt/keyrings\ngpg --dearmor &lt; KEY.gpg | sudo tee /etc/apt/keyrings/myrepo.gpg &gt; /dev/null\nThen add the source with signed-by= in /etc/apt/sources.list.d/myrepo.list:\ndeb [signed-by=/etc/apt/keyrings/myrepo.gpg] https://&lt;apt-repo-url&gt; stable main\nThis limits trust to this specific repository and avoids adding the key as globally trusted (as would be the case with /etc/apt/trusted.gpg.d/)."
+  },
+  {
+    "objectID": "go-version-release.html#why-use-this-action-vs-goreleasergoreleaser-action",
+    "href": "go-version-release.html#why-use-this-action-vs-goreleasergoreleaser-action",
+    "title": "Go Version and Release",
+    "section": "Why use this action vs goreleaser/goreleaser-action?",
+    "text": "Why use this action vs goreleaser/goreleaser-action?\nThis action adds release workflow capabilities around GoReleaser:\n\nVersion management: resolves explicit or bumped semver versions and can enforce strict progression.\nFloating tags: automatically updates vX and vX.Y aliases alongside vX.Y.Z.\nAPT repository management: publishes .deb artifacts to a full apt repository layout and can sign metadata (Release, InRelease, Release.gpg) with GPG.\n\nUse GoReleaser config (.goreleaser.yml) for native publishers such as GitHub Releases, Homebrew, and Scoop."
+  },
+  {
+    "objectID": "setup-project-infrastructure.html",
+    "href": "setup-project-infrastructure.html",
+    "title": "Setup Project Infrastructure",
     "section": "",
-    "text": "A composite GitHub Action that publishes a Quarto site to the gh-pages branch of your repository. It only bootstraps a missing gh-pages branch; rendering and publishing stay delegated to Quarto."
+    "text": "Bootstraps new multi-repo workspaces by linking the working repository, container build pipeline, package caches, and repository workspace configuration.\nThe action delegates repository cloning/branch creation plus workspace/Codespaces configuration to repos. The template repository is cloned through the same authenticated path, then its complete .devcontainer/ is copied into the builder. setupmjr is used only for the prebuild workflow that it already owns. Interactive README scaffolding is deliberately left out of the unattended action.\nRequired delegated operations fail closed. Rerunning the action is safe: requested repos.list entries are only added when absent, and unchanged repositories are not committed again."
   },
   {
-    "objectID": "publish-quarto-site.html#tldr",
-    "href": "publish-quarto-site.html#tldr",
-    "title": "Publish Quarto Site",
-    "section": "📋 TL;DR",
-    "text": "📋 TL;DR\nCopy examples/publish-quarto-site.yml into .github/workflows/publish-quarto-site.yml and adjust the optional inputs as needed."
+    "objectID": "setup-project-infrastructure.html#usage",
+    "href": "setup-project-infrastructure.html#usage",
+    "title": "Setup Project Infrastructure",
+    "section": "Usage",
+    "text": "Usage\nname: Bootstrap Project Environment\n\non:\n  workflow_dispatch:\n\njobs:\n  bootstrap:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: MiguelRodo/actions/setup-project-infrastructure@v3\n        with:\n          working_repo: \"owner/target-compendium@main\"\n          template_repo: \"owner/template-repo@main\"\n          builder_repo: \"owner/devcontainer-builds@target-compendium\"\n          gh_token: ${{ secrets.PAT_TOKEN }}"
   },
   {
-    "objectID": "publish-quarto-site.html#permissions",
-    "href": "publish-quarto-site.html#permissions",
-    "title": "Publish Quarto Site",
-    "section": "🔐 Permissions",
-    "text": "🔐 Permissions\nThe calling workflow needs the following permissions:\n\n\n\n\n\n\n\nPermission\nWhy it is needed\n\n\n\n\ncontents: write\nPush rendered output to the gh-pages branch.\n\n\npages: write\nRequired when deploying through GitHub Pages environments.\n\n\n\npermissions:\n  contents: write\n  pages: write\n\nVersion pinning: For stricter supply-chain security, pin to a specific commit SHA instead of a floating tag:\nuses: MiguelRodo/actions/publish-quarto-site@&lt;full-commit-sha&gt;"
+    "objectID": "setup-project-infrastructure.html#inputs",
+    "href": "setup-project-infrastructure.html#inputs",
+    "title": "Setup Project Infrastructure",
+    "section": "Inputs",
+    "text": "Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\nworking_repo\nThe primary coding/compendium repository and target branch we are setting up.\nYes\n—\n\n\ntemplate_repo\nThe base template source supplying the boilerplate .devcontainer/ layout.\nYes\n—\n\n\nbuilder_repo\nThe repository designated to compile the Docker image and host it on GHCR.\nNo\n\"\"\n\n\nconfig_repo\nThe destination repository where the active workspace devcontainer.json will be written.\nNo\n\"\"\n\n\nrenv_pkgs\nSemicolon/comma-separated list of standalone R packages to inject into renv-cache.\nNo\n\"\"\n\n\nrenv_repos\nSemicolon/comma-separated list of lockfile repositories to cache via renv-cache.\nNo\n\"\"\n\n\nrepos_list\nSemicolon/comma-separated list of external sub-repositories/branches to track.\nNo\n\"\"\n\n\ngh_token\nA Classic PAT (or Fine-Grained PAT) with write access across all involved repositories.\nYes\n—"
   },
   {
-    "objectID": "publish-quarto-site.html#inputs",
-    "href": "publish-quarto-site.html#inputs",
-    "title": "Publish Quarto Site",
-    "section": "🔧 Inputs",
-    "text": "🔧 Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ngithub_token\nGitHub token used to push to the gh-pages branch.\nYes\n—\n\n\npath\nPath to the Quarto project to publish.\nNo\n.\n\n\nsetup_r\nWhether to install R and set up R dependencies before rendering.\nNo\nfalse\n\n\nsetup_python\nWhether to install Python and set up Python dependencies before rendering.\nNo\nfalse"
+    "objectID": "setup-project-infrastructure.html#outputs",
+    "href": "setup-project-infrastructure.html#outputs",
+    "title": "Setup Project Infrastructure",
+    "section": "Outputs",
+    "text": "Outputs\n\nWorking, builder, config, and template repositories are cloned or have requested branches created by repos.\nThe full template .devcontainer/, including dotfiles, is copied into the builder.\nrepos.list, Codespaces permissions, and entire-project.code-workspace are managed by repos.\nA separate builder receives .github/workflows/prebuild-devcontainer.yml via setupmjr repo action prebuild-devcontainer.\nA separate config repository is pointed at the builder GHCR image.\nJob summary details are written to the GitHub Actions UI."
   },
   {
-    "objectID": "publish-quarto-site.html#how-it-works",
-    "href": "publish-quarto-site.html#how-it-works",
-    "title": "Publish Quarto Site",
-    "section": "⚙️ How It Works",
-    "text": "⚙️ How It Works\n\nCreates a minimal empty gh-pages branch only when the remote does not already have one. Quarto’s non-interactive GitHub Actions path requires that branch to exist.\nOptionally installs R and R dependencies when setup_r is enabled.\nOptionally installs Python and project dependencies when setup_python is enabled.\nInstalls Quarto via quarto-dev/quarto-actions/setup@v2.\nPublishes via quarto-dev/quarto-actions/publish@v2."
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Custom GitHub Actions",
+    "section": "",
+    "text": "Reusable composite GitHub Actions for common CI/CD tasks."
   },
   {
-    "objectID": "publish-quarto-site.html#troubleshooting",
-    "href": "publish-quarto-site.html#troubleshooting",
-    "title": "Publish Quarto Site",
-    "section": "🐞 Troubleshooting",
-    "text": "🐞 Troubleshooting\n\nPermission denied pushing to gh-pages: Ensure the calling workflow has permissions: contents: write (and pages: write if using GitHub Pages deployments).\nQuarto render errors: The action delegates rendering entirely to quarto-dev/quarto-actions/publish. Consult the quarto-actions documentation for render-related issues."
+    "objectID": "index.html#available-actions",
+    "href": "index.html#available-actions",
+    "title": "Custom GitHub Actions",
+    "section": "Available Actions",
+    "text": "Available Actions\n\n\n\n\n\nAction\nDescription\n\n\n\n\nPrune APT Repository\nRemoves superseded .deb package versions from a GitHub-hosted apt repository and rewrites Git history so that the pruned binaries are fully eliminated. After history rewrite the apt metadata (Packages, Release, optional InRelease / Release.gpg) is regenerated and the result is force-pushed.\n\n\nGo Version and Release\nDetermines a Go project release version, validates semver progression, creates and pushes a git tag, then runs GoReleaser and can publish generated .deb artifacts to apt.\n\n\nPre-build Dev Container\nBuilds a devcontainer, pushes it to a container registry tagged with a git tag and SemVer aliases, and optionally updates the prebuild JSON.\n\n\nPublish Quarto Site\nPublishes a Quarto site to the gh-pages branch, creating the branch if it does not already exist.\n\n\nR Version and Release\nBumps the version in DESCRIPTION, builds the R package, pushes floating tags, and publishes a GitHub Release with the tarball.\n\n\nRust Version and Release\nDetermines a Rust project release version, validates semver progression, creates and pushes a git tag, then builds .deb with cargo-deb and can publish generated .deb artifacts to apt.\n\n\nSetup Project Infrastructure\nBootstraps new multi-repo workspaces by linking working repo, devcontainers, caches, and tracking.\n\n\nVersion and Release\nBumps versions for Python (pyproject.toml) and R (DESCRIPTION) packages when present, creates a versioned git tag, updates floating major/minor tags, and publishes a GitHub Release."
+  },
+  {
+    "objectID": "index.html#usage",
+    "href": "index.html#usage",
+    "title": "Custom GitHub Actions",
+    "section": "Usage",
+    "text": "Usage\nReference any action directly in a workflow — no cloning required:\nuses: MiguelRodo/actions/&lt;action-folder-name&gt;@v3"
+  },
+  {
+    "objectID": "index.html#migrating-from-v2-to-v3",
+    "href": "index.html#migrating-from-v2-to-v3",
+    "title": "Custom GitHub Actions",
+    "section": "Migrating from v2 to v3",
+    "text": "Migrating from v2 to v3\n\nprebuild-devcontainer: replace the removed tag input with version.\npublish-quarto-site: remove the no-op renv_restore input; setup-r-dependencies restores renv.lock automatically when setup_r is enabled."
+  },
+  {
+    "objectID": "index.html#releasing",
+    "href": "index.html#releasing",
+    "title": "Custom GitHub Actions",
+    "section": "Releasing",
+    "text": "Releasing\nThis repository manages its own versions with an automated workflow. Push a vX.Y.Z tag or run Actions → Publish Release and Bump Floating Tags manually to create a release and update floating major/minor tags."
   },
   {
     "objectID": "prebuild-devcontainer.html",
@@ -448,38 +413,73 @@
     "text": "Smart Metadata Injection (build-info)\nThis Action features native integration with the ghcr.io/MiguelRodo/DevContainerFeatures/build-info devcontainer feature.\nWhen inject_build_info is true (the default), the Action safely parses your .devcontainer/devcontainer.json. If it detects that you have included the build-info feature, it temporarily injects the dynamically calculated imageVersion into the configuration directly prior to the build.\nThis provides the command /usr/local/bin/container-info inside the container, which outputs the build details in this format:\n--------------------------------------------------\n🚀 DevContainer Release Information\n--------------------------------------------------\nVersion: v1.2.3\nBuilt On: 2026-06-12T14:36:22Z\n--------------------------------------------------\nNote that the devcontainer.json file is reverted to its state when the imageVersion option was not injected, immediately after the build."
   },
   {
-    "objectID": "index.html",
-    "href": "index.html",
-    "title": "Custom GitHub Actions",
+    "objectID": "r-version-release.html",
+    "href": "r-version-release.html",
+    "title": "R Version and Release",
     "section": "",
-    "text": "Reusable composite GitHub Actions for common CI/CD tasks."
+    "text": "Bumps the version in an R DESCRIPTION file, builds the R package as a tarball, creates a versioned git tag with floating major/minor aliases, and publishes a GitHub Release containing the .tar.gz package artifact.\nThis makes it convenient for users to install that specific version (e.g. using remotes::install_github() or similar)."
   },
   {
-    "objectID": "index.html#available-actions",
-    "href": "index.html#available-actions",
-    "title": "Custom GitHub Actions",
-    "section": "Available Actions",
-    "text": "Available Actions\n\n\n\n\n\nAction\nDescription\n\n\n\n\nPrune APT Repository\nRemoves superseded .deb package versions from a GitHub-hosted apt repository and rewrites Git history so that the pruned binaries are fully eliminated. After history rewrite the apt metadata (Packages, Release, optional InRelease / Release.gpg) is regenerated and the result is force-pushed.\n\n\nGo Version and Release\nDetermines a Go project release version, validates semver progression, creates and pushes a git tag, then runs GoReleaser and can publish generated .deb artifacts to apt.\n\n\nPre-build Dev Container\nBuilds a devcontainer, pushes it to a container registry tagged with a git tag and SemVer aliases, and optionally updates the prebuild JSON.\n\n\nPublish Quarto Site\nPublishes a Quarto site to the gh-pages branch, creating the branch if it does not already exist.\n\n\nR Version and Release\nBumps the version in DESCRIPTION, builds the R package, pushes floating tags, and publishes a GitHub Release with the tarball.\n\n\nRust Version and Release\nDetermines a Rust project release version, validates semver progression, creates and pushes a git tag, then builds .deb with cargo-deb and can publish generated .deb artifacts to apt.\n\n\nSetup Project Infrastructure\nBootstraps new multi-repo workspaces by linking working repo, devcontainers, caches, and tracking.\n\n\nVersion and Release\nBumps versions for Python (pyproject.toml) and R (DESCRIPTION) packages when present, creates a versioned git tag, updates floating major/minor tags, and publishes a GitHub Release."
-  },
-  {
-    "objectID": "index.html#usage",
-    "href": "index.html#usage",
-    "title": "Custom GitHub Actions",
+    "objectID": "r-version-release.html#usage",
+    "href": "r-version-release.html#usage",
+    "title": "R Version and Release",
     "section": "Usage",
-    "text": "Usage\nReference any action directly in a workflow — no cloning required:\nuses: MiguelRodo/actions/&lt;action-folder-name&gt;@v3"
+    "text": "Usage\nFor a manual run, either enter an exact version or choose a component to bump.\nname: R Version and Release\n\non:\n  push:\n    tags:\n      - 'v[0-9]+.[0-9]+.[0-9]+'\n  workflow_dispatch:\n    inputs:\n      version:\n        description: 'Exact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to bump a component.'\n        required: false\n        type: string\n      bump_type:\n        description: 'Component to bump. Choose none when entering an exact version.'\n        required: false\n        type: choice\n        default: none\n        options:\n          - none\n          - patch\n          - minor\n          - major\n      version_force:\n        description: 'Allow a non-sequential version, such as a downgrade or skipped increment.'\n        required: false\n        type: boolean\n        default: false\n\njobs:\n  release:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n      - uses: MiguelRodo/actions/r-version-release@v3\n        with:\n          github_token: ${{ secrets.GITHUB_TOKEN }}\n          version: ${{ inputs.version }}\n          bump_type: ${{ inputs.bump_type != 'none' && inputs.bump_type || '' }}\n          version_force: ${{ inputs.version_force }}"
   },
   {
-    "objectID": "index.html#migrating-from-v2-to-v3",
-    "href": "index.html#migrating-from-v2-to-v3",
-    "title": "Custom GitHub Actions",
-    "section": "Migrating from v2 to v3",
-    "text": "Migrating from v2 to v3\n\nprebuild-devcontainer: replace the removed tag input with version.\npublish-quarto-site: remove the no-op renv_restore input; setup-r-dependencies restores renv.lock automatically when setup_r is enabled."
+    "objectID": "r-version-release.html#inputs",
+    "href": "r-version-release.html#inputs",
+    "title": "R Version and Release",
+    "section": "Inputs",
+    "text": "Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ngithub_token\nGitHub token for pushing tags and publishing releases.\nYes\n—\n\n\nversion\nExact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to use bump_type.\nNo\n\"\"\n\n\nbump_type\nVersion component to bump: patch, minor, or major. Leave blank when version is set.\nNo\n\"\"\n\n\nversion_force\nSet true to allow non-sequential versions (e.g. downgrades or skipped increments).\nNo\nfalse"
   },
   {
-    "objectID": "index.html#releasing",
-    "href": "index.html#releasing",
-    "title": "Custom GitHub Actions",
-    "section": "Releasing",
-    "text": "Releasing\nThis repository manages its own versions with an automated workflow. Push a vX.Y.Z tag or run Actions → Publish Release and Bump Floating Tags manually to create a release and update floating major/minor tags."
+    "objectID": "r-version-release.html#outputs",
+    "href": "r-version-release.html#outputs",
+    "title": "R Version and Release",
+    "section": "Outputs",
+    "text": "Outputs\n\n\n\nOutput\nDescription\n\n\n\n\nversion\nReleased version without a leading v (e.g. 1.2.3).\n\n\ntag\nGit tag that was created (e.g. v1.2.3)."
+  },
+  {
+    "objectID": "publish-quarto-site.html",
+    "href": "publish-quarto-site.html",
+    "title": "Publish Quarto Site",
+    "section": "",
+    "text": "A composite GitHub Action that publishes a Quarto site to the gh-pages branch of your repository. It only bootstraps a missing gh-pages branch; rendering and publishing stay delegated to Quarto."
+  },
+  {
+    "objectID": "publish-quarto-site.html#tldr",
+    "href": "publish-quarto-site.html#tldr",
+    "title": "Publish Quarto Site",
+    "section": "📋 TL;DR",
+    "text": "📋 TL;DR\nCopy examples/publish-quarto-site.yml into .github/workflows/publish-quarto-site.yml and adjust the optional inputs as needed."
+  },
+  {
+    "objectID": "publish-quarto-site.html#permissions",
+    "href": "publish-quarto-site.html#permissions",
+    "title": "Publish Quarto Site",
+    "section": "🔐 Permissions",
+    "text": "🔐 Permissions\nThe calling workflow needs the following permissions:\n\n\n\n\n\n\n\nPermission\nWhy it is needed\n\n\n\n\ncontents: write\nPush rendered output to the gh-pages branch.\n\n\npages: write\nRequired when deploying through GitHub Pages environments.\n\n\n\npermissions:\n  contents: write\n  pages: write\n\nVersion pinning: For stricter supply-chain security, pin to a specific commit SHA instead of a floating tag:\nuses: MiguelRodo/actions/publish-quarto-site@&lt;full-commit-sha&gt;"
+  },
+  {
+    "objectID": "publish-quarto-site.html#inputs",
+    "href": "publish-quarto-site.html#inputs",
+    "title": "Publish Quarto Site",
+    "section": "🔧 Inputs",
+    "text": "🔧 Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ngithub_token\nGitHub token used to push to the gh-pages branch.\nYes\n—\n\n\npath\nPath to the Quarto project to publish.\nNo\n.\n\n\nsetup_r\nWhether to install R and set up R dependencies before rendering.\nNo\nfalse\n\n\nsetup_python\nWhether to install Python and set up Python dependencies before rendering.\nNo\nfalse"
+  },
+  {
+    "objectID": "publish-quarto-site.html#how-it-works",
+    "href": "publish-quarto-site.html#how-it-works",
+    "title": "Publish Quarto Site",
+    "section": "⚙️ How It Works",
+    "text": "⚙️ How It Works\n\nCreates a minimal empty gh-pages branch only when the remote does not already have one. Quarto’s non-interactive GitHub Actions path requires that branch to exist.\nOptionally installs R and R dependencies when setup_r is enabled.\nOptionally installs Python and project dependencies when setup_python is enabled.\nInstalls Quarto via quarto-dev/quarto-actions/setup@v2.\nPublishes via quarto-dev/quarto-actions/publish@v2."
+  },
+  {
+    "objectID": "publish-quarto-site.html#troubleshooting",
+    "href": "publish-quarto-site.html#troubleshooting",
+    "title": "Publish Quarto Site",
+    "section": "🐞 Troubleshooting",
+    "text": "🐞 Troubleshooting\n\nPermission denied pushing to gh-pages: Ensure the calling workflow has permissions: contents: write (and pages: write if using GitHub Pages deployments).\nQuarto render errors: The action delegates rendering entirely to quarto-dev/quarto-actions/publish. Consult the quarto-actions documentation for render-related issues."
   }
 ]
