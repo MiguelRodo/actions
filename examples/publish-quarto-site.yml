@@ -27,12 +27,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0   # required for quarto publish to detect changes
 
       - name: Publish Quarto Site
-        uses: MiguelRodo/actions/publish-quarto-site@v3
+        uses: MiguelRodo/actions/publish-quarto-site@bf850afe48d42ac221079cfede39021d0574c15a # v3.0.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           # Optional overrides:
