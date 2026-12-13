@@ -51,6 +51,8 @@ git clone \
   "${GITHUB_SERVER_URL}/${APT_REPO_INPUT}.git" \
   "$APT_REPO_DIR"
 
+apt_repository_check_signing "$APT_REPO_DIR"
+
 publish_deb() {
   local source_deb="$1"
   local copy_mode="$2"
@@ -81,6 +83,10 @@ publish_deb() {
   dest_dir="$APT_REPO_DIR/pool/main/$bucket"
   dest_file="$dest_dir/$(basename "$source_deb")"
   mkdir -p "$dest_dir"
+  if [[ -L "$dest_file" ]] || { [[ -e "$dest_file" ]] && ! cmp -s "$source_deb" "$dest_file"; }; then
+    echo "Error: refusing to replace different bytes at $dest_file" >&2
+    exit 1
+  fi
 
   if [ "$copy_mode" = "move" ]; then
     if [ "$source_deb" != "$dest_file" ]; then
@@ -88,6 +94,7 @@ publish_deb() {
     fi
   else
     cp -f "$source_deb" "$dest_file"
+    incoming+=("${dest_file#"$APT_REPO_DIR/"}")
   fi
 }
 
@@ -96,11 +103,26 @@ for EXISTING_DEB_FILE in "${EXISTING_DEB_FILES[@]}"; do
   publish_deb "$EXISTING_DEB_FILE" "move"
 done
 
+if [[ -n "${APT_SOURCE_REPOSITORY:-}" ]]; then
+  source_commit="${APT_SOURCE_COMMIT:-}"
+else
+  source_commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+fi
+incoming=()
 for DEB_FILE in "${DEB_FILES[@]}"; do
   publish_deb "$DEB_FILE" "copy"
 done
 
 apt_repository_regenerate_metadata "$APT_REPO_DIR" "$APT_REPO_OWNER" "$APT_REPO_NAME"
+
+for path in "${incoming[@]}"; do
+  file="$APT_REPO_DIR/$path"
+  package=$(dpkg-deb -f "$file" Package)
+  version=$(dpkg-deb -f "$file" Version)
+  arch=$(dpkg-deb -f "$file" Architecture)
+  python3 "$SCRIPT_DIR/record-apt-package.py" "$APT_REPO_DIR" "$path" \
+    "$package" "$version" "$arch" "${APT_SOURCE_REPOSITORY:-$GITHUB_REPOSITORY}" "$TAG" unverified "$source_commit"
+done
 
 (
   cd "$APT_REPO_DIR"
@@ -108,6 +130,7 @@ apt_repository_regenerate_metadata "$APT_REPO_DIR" "$APT_REPO_OWNER" "$APT_REPO_
   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
   git add -A
+  git add -f -- archive.json ARCHIVE.md "${incoming[@]}" dists/stable
 
   if git diff --cached --quiet; then
     echo "No apt repository changes to publish."

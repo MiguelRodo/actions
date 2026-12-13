@@ -3,6 +3,7 @@
 set -euo pipefail
 
 : "${RETENTION_RAW:?RETENTION_RAW must be set}"
+: "${APT_ARCHIVE_REPOSITORIES:?archive_repositories must be set}"
 : "${PUSH_TOKEN:?PUSH_TOKEN must be set}"
 : "${GITHUB_REPOSITORY:?GITHUB_REPOSITORY must be set}"
 : "${GITHUB_SERVER_URL:?GITHUB_SERVER_URL must be set}"
@@ -22,11 +23,9 @@ fi
 
 APT_REPO_DIR=""
 PATHS_TO_REMOVE_FILE=""
-PLAN_OUTPUT=""
 cleanup() {
   [[ -n "$APT_REPO_DIR" ]] && rm -rf "$APT_REPO_DIR"
   [[ -n "$PATHS_TO_REMOVE_FILE" ]] && rm -f "$PATHS_TO_REMOVE_FILE"
-  [[ -n "$PLAN_OUTPUT" ]] && rm -f "$PLAN_OUTPUT"
   cleanup_git_askpass
   apt_repository_cleanup_signing
 }
@@ -44,30 +43,26 @@ git clone \
   --single-branch \
   "$REMOTE_URL" \
   "$APT_REPO_DIR"
+# Lease the push on the commit we cloned so a concurrent publish fails the push.
+CLONED_SHA="$(git -C "$APT_REPO_DIR" rev-parse HEAD)"
 
-PLAN_OUTPUT="$(mktemp "${RUNNER_TEMP:-/tmp}/apt-prune-plan-output-XXXXXX")"
-GITHUB_OUTPUT="$PLAN_OUTPUT" "$SCRIPT_DIR/apt-prune-plan.sh" \
-  "$RETENTION" "$APT_REPO_DIR" "$GITHUB_REPOSITORY" "$DEFAULT_BRANCH"
+PATHS_TO_REMOVE_FILE="$(mktemp "${RUNNER_TEMP:-/tmp}/apt-prune-paths-XXXXXX")"
+"$SCRIPT_DIR/apt-prune-plan.sh" "$RETENTION" "$APT_REPO_DIR" "$GITHUB_REPOSITORY" > "$PATHS_TO_REMOVE_FILE"
 
-if grep -Fxq 'should_prune=false' "$PLAN_OUTPUT"; then
+# Validate the mappings on every run, even when the plan is empty.
+(
+  cd "$APT_REPO_DIR"
+  "$SCRIPT_DIR/apt-verify-archive.sh" "$PATHS_TO_REMOVE_FILE"
+)
+if [[ ! -s "$PATHS_TO_REMOVE_FILE" ]]; then
   echo "No history rewrite or push required."
   exit 0
-fi
-
-if ! grep -Fxq 'should_prune=true' "$PLAN_OUTPUT"; then
-  echo "Error: prune planner did not return a valid decision." >&2
-  exit 1
-fi
-
-PATHS_TO_REMOVE_FILE="$(sed -n 's/^paths_to_remove_file=//p' "$PLAN_OUTPUT")"
-if [[ -z "$PATHS_TO_REMOVE_FILE" || ! -s "$PATHS_TO_REMOVE_FILE" ]]; then
-  echo "Error: prune planner did not return a non-empty removal list." >&2
-  exit 1
 fi
 
 # Validate/import the signing key before rewriting history so a signing problem
 # cannot leave us with a rewritten repository that cannot be published safely.
 apt_repository_setup_signing
+apt_repository_check_signing "$APT_REPO_DIR"
 
 (
   cd "$APT_REPO_DIR"
@@ -85,6 +80,13 @@ apt_repository_setup_signing
 
   if ! command -v git-filter-repo >/dev/null 2>&1; then
     pip install git-filter-repo --quiet
+  fi
+
+  # filter-repo resets the working tree. Persist the verified ledger in the
+  # private clone first. Only the final leased push changes the distribution.
+  git add -f -- archive.json ARCHIVE.md
+  if ! git diff --cached --quiet; then
+    git commit -m "Record verified Debian release assets before pruning"
   fi
 
   git filter-repo \
@@ -113,5 +115,5 @@ apt_repository_regenerate_metadata "$APT_REPO_DIR" "$REPO_OWNER" "$REPO_NAME" cl
     git commit -m "Prune apt repository: apply '${RETENTION}' retention policy"
   fi
 
-  git push --force origin "HEAD:${DEFAULT_BRANCH}"
+  git push --force-with-lease="refs/heads/${DEFAULT_BRANCH}:${CLONED_SHA}" origin "HEAD:${DEFAULT_BRANCH}"
 )
