@@ -22,5 +22,5 @@ package="$(sed -n 's/^Package:[[:space:]]*//p' "$description" | head -n 1 | tr -
   exit 1
 }
 
-sed -i "s/^Version: .*/Version: ${version}/" "$description"
+sed -i "s/^Version:.*/Version: ${version}/" "$description"
 printf '%s_%s.tar.gz\n' "$package" "$version"

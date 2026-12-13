@@ -11,7 +11,9 @@ branding:
 
 inputs:
   github_token:
-    description: "GitHub token for pushing tags and creating releases."
+    description: >
+      GitHub token used to create the GitHub Release. Commits and tags are
+      pushed with the credentials persisted by actions/checkout, not this token.
     required: true
   version:
     description: >
@@ -28,7 +30,7 @@ inputs:
     required: false
     default: ""
   r_version:
-    description: "Optional exact R version in X.Y.Z form; overrides version."
+    description: "Optional exact R version in X.Y.Z or X.Y.Z.W form; overrides version."
     required: false
     default: ""
   version_force:
@@ -69,8 +71,13 @@ runs:
           exit 1
         fi
         VERSION="$(bash "$GITHUB_ACTION_PATH/../scripts/resolve-release-version.sh" "$RAW_VERSION" "$RAW_BUMP" "0.0.0" true)"
-        echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-        echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+        FROM_TAG=false
+        [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] || FROM_TAG=true
+        {
+          echo "version=$VERSION"
+          echo "tag=v$VERSION"
+          echo "from_tag=$FROM_TAG"
+        } >> "$GITHUB_OUTPUT"
         echo "Resolved version: $VERSION"
 
     - name: Check version progression
@@ -80,48 +87,19 @@ runs:
         VERSION_FORCE: ${{ inputs.version_force || 'false' }}
       run: bash "$GITHUB_ACTION_PATH/../scripts/check-release-progression.sh" "$NEW_VERSION" "$VERSION_FORCE"
 
-    - name: Determine bump type
-      id: determine_bump_type
-      shell: bash
-      env:
-        RAW_BUMP: ${{ inputs.bump_type }}
-        NEW_VERSION: ${{ steps.get_version.outputs.version }}
-      run: |
-        BUMP_TYPE_INPUT=$("$GITHUB_ACTION_PATH/../scripts/normalize-action-input.sh" "$RAW_BUMP")
-        if [ -n "${BUMP_TYPE_INPUT}" ]; then
-          BUMP_TYPE="${BUMP_TYPE_INPUT}"
-        else
-          NEW_TAG="v${NEW_VERSION}"
-
-          PREV_TAG=$(git tag --sort=version:refname \
-            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' \
-            | grep -vxF "$NEW_TAG" \
-            | tail -1)
-
-          if [ -z "$PREV_TAG" ]; then
-            BUMP_TYPE="patch"
-          else
-            PREV_VERSION="${PREV_TAG#v}"
-            BUMP_TYPE=$("$GITHUB_ACTION_PATH/../scripts/determine-bump-type.sh" "$NEW_VERSION" "$PREV_VERSION")
-          fi
-        fi
-
-        echo "bump_type=${BUMP_TYPE}" >> "$GITHUB_OUTPUT"
-        echo "Bump type: ${BUMP_TYPE}"
-
     - name: Update package versions
       shell: bash
       env:
-        GLOBAL_VERSION_INPUT: ${{ inputs.version }}
+        NEW_VERSION: ${{ steps.get_version.outputs.version }}
         PY_INPUT_RAW: ${{ inputs.python_version }}
         R_INPUT_RAW: ${{ inputs.r_version }}
-        BUMP_TYPE_INPUT: ${{ steps.determine_bump_type.outputs.bump_type }}
+        FROM_TAG: ${{ steps.get_version.outputs.from_tag }}
       run: |
         bash "$GITHUB_ACTION_PATH/../scripts/update-package-versions.sh" \
-          "$GLOBAL_VERSION_INPUT" \
+          "$NEW_VERSION" \
           "$PY_INPUT_RAW" \
           "$R_INPUT_RAW" \
-          "$BUMP_TYPE_INPUT"
+          "$FROM_TAG"
 
     - name: Commit version changes
       shell: bash
@@ -138,7 +116,9 @@ runs:
             git add "${FILES_TO_ADD[@]}"
           fi
           git commit -m "chore: bump version to ${NEW_VERSION}"
-          git push
+          # A conflicting tag must leave the branch unchanged.
+          git tag -a "v$NEW_VERSION" -m "Release v$NEW_VERSION"
+          git push --atomic origin HEAD "refs/tags/v$NEW_VERSION"
         fi
 
     - name: Create or verify base tag
@@ -147,12 +127,19 @@ runs:
         TAG: ${{ steps.get_version.outputs.tag }}
       run: bash "$GITHUB_ACTION_PATH/../scripts/ensure-release-tag.sh" "$TAG"
 
+    - name: Check whether this is the newest release
+      id: newest
+      shell: bash
+      env:
+        TAG: ${{ steps.get_version.outputs.tag }}
+      run: bash "$GITHUB_ACTION_PATH/../scripts/update-floating-release-tags.sh" --check "$TAG" >> "$GITHUB_OUTPUT"
+
     - name: Create GitHub Release
       uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
       with:
         tag_name: ${{ steps.get_version.outputs.tag }}
         generate_release_notes: true
-        make_latest: true
+        make_latest: ${{ steps.newest.outputs.latest }}
         token: ${{ inputs.github_token }}
 
     - name: Update floating major, minor and latest tags

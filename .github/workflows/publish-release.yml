@@ -6,6 +6,11 @@ on:
   repository_dispatch:
     types: [release]
 
+# Serialize releases from all refs in this repository.
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -49,6 +54,13 @@ jobs:
             echo "minor=$MINOR_VERSION"
             echo "release_sha=$RELEASE_SHA"
           } >> "$GITHUB_OUTPUT"
+
+      # Without this, dispatching v1.5.0 after v2.0.0 would retag main and
+      # move v1 onto v2 code.
+      - name: Check Version Progression
+        env:
+          VERSION: ${{ steps.vars.outputs.version }}
+        run: bash ./scripts/check-release-progression.sh "${VERSION#v}" false
 
       - name: Verify Release Commit Is On main
         env:
@@ -113,6 +125,5 @@ jobs:
           git tag -f "$MINOR" "$RELEASE_SHA"
           git tag -f "$MAJOR" "$RELEASE_SHA"
 
-          # Force push the updated tags
-          git push origin "refs/tags/$MINOR" --force
-          git push origin "refs/tags/$MAJOR" --force
+          # Push both floating tags together so they never disagree
+          git push --atomic --force origin "refs/tags/$MINOR" "refs/tags/$MAJOR"
