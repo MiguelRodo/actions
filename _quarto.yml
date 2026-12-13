@@ -12,7 +12,6 @@ website:
         text: Home
       - href: prebuild-devcontainer.qmd
         text: Pre-build Dev Container
-        text: Setup Project Infrastructure
       - href: version-release.qmd
         text: Version and Release
       - href: r-version-release.qmd
