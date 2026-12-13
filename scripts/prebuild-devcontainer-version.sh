@@ -1,5 +1,5 @@
 #!/bin/bash
-# Resolve prebuild-devcontainer's image tag and cache source from one registry read.
+# Resolve prebuild-devcontainer's image tag and cache source from one registry snapshot.
 # Usage: prebuild-devcontainer-version.sh IMAGE_NAME VERSION BUMP_TYPE VERSION_FORCE GITHUB_REF
 
 set -euo pipefail
@@ -20,8 +20,6 @@ if [ -n "$VERSION_INPUT" ] && [ -n "$BUMP_INPUT" ]; then
 fi
 
 ALL_TAGS=""
-LATEST_VERSION_TAGS=""
-
 if [[ "$IMAGE_NAME" == ghcr.io/* ]]; then
   TOKEN="${INPUT_GITHUB_TOKEN:-${GITHUB_TOKEN:-}}"
   REST="${IMAGE_NAME#ghcr.io/}"
@@ -31,45 +29,45 @@ if [[ "$IMAGE_NAME" == ghcr.io/* ]]; then
 
   BODY=$(mktemp)
   trap 'rm -f "$BODY"' EXIT
-  # Print the HTTP status (000 when unreachable) and leave the response in $BODY.
-  fetch_versions() {
-    local code
-    code=$(curl -sS -o "$BODY" -w '%{http_code}' \
-      -H "Authorization: Bearer ${TOKEN}" \
-      -H "Accept: application/vnd.github+json" \
-      "https://api.github.com/$1/packages/container/${ENCODED_PACKAGE}/versions?per_page=100" \
-      2>/dev/null) || true
-    printf '%s' "${code:-000}"
-  }
-
-  VERSIONS="[]"
-  ORG_CODE=$(fetch_versions "orgs/${OWNER}")
-  if [ "$ORG_CODE" = "200" ] && jq -e 'type == "array" and length > 0' "$BODY" >/dev/null 2>&1; then
-    VERSIONS=$(cat "$BODY")
-  else
-    USER_CODE=$(fetch_versions "user")
-    if [ "$USER_CODE" = "200" ] && jq -e 'type == "array"' "$BODY" >/dev/null 2>&1; then
-      VERSIONS=$(cat "$BODY")
-    elif [ "$ORG_CODE" = "200" ] || { [ "$ORG_CODE" = "404" ] && [ "$USER_CODE" = "404" ]; }; then
-      echo "Notice: no existing versions found for ${IMAGE_NAME}." >&2
-    else
-      # Guessing an empty history would restart bumps at v0.0.0 and move latest backwards.
-      echo "Error: could not read existing versions of ${IMAGE_NAME} (HTTP ${ORG_CODE} from the organization endpoint, ${USER_CODE} from the user endpoint)." >&2
-      echo "Grant the workflow 'packages: write' and retry." >&2
+  ENDPOINT="orgs/${OWNER}"
+  PAGE=1
+  while true; do
+    URL="https://api.github.com/$ENDPOINT/packages/container/$ENCODED_PACKAGE/versions?per_page=100&page=$PAGE"
+    CODE=$(curl -sS -o "$BODY" -w '%{http_code}' \
+      -H "Authorization: Bearer ${TOKEN}" -H "Accept: application/vnd.github+json" "$URL") || CODE=000
+    if [[ "$CODE" == 404 && "$PAGE" == 1 ]]; then
+      if [[ "$ENDPOINT" == user ]]; then
+        echo "Notice: no existing versions found for ${IMAGE_NAME}." >&2
+        break
+      fi
+      ENDPOINT=user
+      continue
+    fi
+    if [[ "$CODE" != 200 ]] || ! COUNT=$(jq -ers '
+      if length == 1 and (.[0] | type == "array" and all(.[];
+        .metadata.container.tags | type == "array" and all(.[]; type == "string")))
+      then .[0] | length else error("invalid package versions") end' "$BODY"); then
+      echo "Error: could not read existing versions of $IMAGE_NAME ($ENDPOINT page $PAGE, HTTP $CODE)." >&2
       exit 1
     fi
-  fi
-
-  ALL_TAGS=$(jq -r '.[].metadata.container.tags[]? // empty' <<<"$VERSIONS" 2>/dev/null || true)
-  LATEST_VERSION_TAGS=$(jq -r '
-    .[]
-    | select(.metadata.container.tags != null)
-    | select(.metadata.container.tags | index("latest"))
-    | .metadata.container.tags[]?
-  ' <<<"$VERSIONS" 2>/dev/null || true)
+    TAGS=$(jq -r '.[].metadata.container.tags[]' "$BODY")
+    ALL_TAGS+="${TAGS}"$'\n'
+    if (( COUNT < 100 )); then break; fi
+    PAGE=$((PAGE + 1))
+  done
+  ALL_TAGS=${ALL_TAGS%$'\n'}
 else
-  ALL_TAGS=$(skopeo list-tags --authfile ~/.docker/config.json "docker://${IMAGE_NAME}" 2>/dev/null \
-    | jq -r '.Tags[]?' 2>/dev/null || true)
+  ERRORS=$(mktemp)
+  trap 'rm -f "$ERRORS"' EXIT
+  if RESPONSE=$(skopeo list-tags --authfile ~/.docker/config.json "docker://${IMAGE_NAME}" 2>"$ERRORS"); then
+    ALL_TAGS=$(jq -ers '
+      if length == 1 and (.[0].Tags | type == "array" and all(.[]; type == "string"))
+      then .[0].Tags | join("\n") else error("invalid registry tags") end' <<<"$RESPONSE")
+  elif ! grep -Eq '(: |^)NAME_UNKNOWN(: |$)|name unknown: repository name not known to registry' "$ERRORS"; then
+    cat "$ERRORS" >&2
+    echo "Error: could not read existing versions of $IMAGE_NAME." >&2
+    exit 1
+  fi
 fi
 
 latest_semver_tag() {
@@ -80,10 +78,7 @@ latest_semver_tag() {
 }
 
 if [ -n "$BUMP_INPUT" ]; then
-  PREV_TAG=$(latest_semver_tag "$LATEST_VERSION_TAGS")
-  if [ -z "$PREV_TAG" ]; then
-    PREV_TAG=$(latest_semver_tag "$ALL_TAGS")
-  fi
+  PREV_TAG=$(latest_semver_tag "$ALL_TAGS")
   if [ -z "$PREV_TAG" ]; then
     echo "Notice: Could not determine current version from registry. Defaulting to v0.0.0 for initial bump." >&2
     PREV_TAG="v0.0.0"
@@ -187,16 +182,18 @@ if grep -qE "$RELEASE_GREP" <<<"$IMAGE_TAG"; then
   # Succeed when NEW_VERSION is at least every existing version matching $1.
   newest_in() {
     local top
-    top=$(printf '%s\n' "$EXISTING" | grep -E "$1" | sort -V | tail -n 1 || true)
+    top=$(printf '%s\n' "$2" | grep -E "$1" | sort -V | tail -n 1 || true)
     [ -z "$top" ] || [ "$(printf '%s\n%s\n' "$top" "$NEW_VERSION" | sort -V | tail -n 1)" = "$NEW_VERSION" ]
   }
   MAJOR="${NEW_VERSION%%.*}"
   MINOR="${NEW_VERSION%.*}"
   IFS=',' read -r MINOR_ALIAS MAJOR_ALIAS <<<"$("$SCRIPT_DIR/parse-semver-aliases.sh" "$IMAGE_TAG")"
   KEPT=()
-  if newest_in "^${MINOR//./\\.}\\."; then KEPT+=("$MINOR_ALIAS"); fi
-  if newest_in "^${MAJOR}\\."; then KEPT+=("$MAJOR_ALIAS"); fi
-  if newest_in "."; then MOVE_LATEST=true; fi
+  if newest_in "^${MINOR//./\\.}\\." "$EXISTING"; then KEPT+=("$MINOR_ALIAS"); fi
+  if newest_in "^${MAJOR}\\." "$EXISTING"; then KEPT+=("$MAJOR_ALIAS"); fi
+  # latest is shared by every prefix on the image, unlike the scoped aliases.
+  ALL_RELEASES=$(sed -nE 's/^(.+-)?v([0-9]+\.[0-9]+\.[0-9]+)$/\2/p' <<<"$ALL_TAGS")
+  if newest_in "." "$ALL_RELEASES"; then MOVE_LATEST=true; fi
   ALIAS_TAGS=$(IFS=','; echo "${KEPT[*]}")
   if [ "$MOVE_LATEST" != "true" ]; then
     echo "Notice: a newer version than ${IMAGE_TAG} exists; leaving latest and newer aliases in place." >&2

@@ -34,7 +34,9 @@ while [ "$#" -gt 0 ]; do
   last="$1"
   shift
 done
-if [[ "$last" == *'/orgs/'* ]]; then
+if [[ "$last" == *'&page=2' ]]; then
+  printf '%s' "$MOCK_PAGE_TWO" > "$out"; printf '%s' "$MOCK_PAGE_TWO_CODE"
+elif [[ "$last" == *'/orgs/'* ]]; then
   printf '%s' "$MOCK_ORG_BODY" > "$out"; printf '%s' "$MOCK_ORG_CODE"
 else
   printf '%s' "$MOCK_USER_BODY" > "$out"; printf '%s' "$MOCK_USER_CODE"
@@ -75,7 +77,7 @@ MOCK
 }
 
 @test "GHCR keeps org-to-user fallback without a second decision-time fetch" {
-  write_curl_mock 200 '[]' 200 '[{"metadata":{"container":{"tags":["latest","v2.0.0"]}}},{"metadata":{"container":{"tags":["v1.9.9"]}}}]'
+  write_curl_mock 404 '{}' 200 '[{"metadata":{"container":{"tags":["latest","v2.0.0"]}}},{"metadata":{"container":{"tags":["v1.9.9"]}}}]'
 
   run bash -c 'PATH="$1:$PATH" INPUT_GITHUB_TOKEN=token "$2" ghcr.io/octo/pkg "" patch false refs/heads/main 2>/dev/null' \
     _ "$MOCK_BIN" "$SCRIPT"
@@ -169,9 +171,89 @@ MOCK
   [ "$status" -eq 0 ]
 }
 
-@test "branch-prefixed tags are routed to their branch image and checked against it" {
-  grep -F 'scripts/check-tag-on-branch.sh' "$ACTION_FILE"
-  grep -F '^refs/tags/(.+)-(v[0-9]+' "$ACTION_FILE"
-  grep -F 'VERSION_ARG="$TAG_VERSION"' "$ACTION_FILE"
-  grep -F 'if [ "${MOVE_LATEST}" = "true" ]; then' "$ACTION_FILE"
+@test "later GHCR pages protect aliases and a failed later page aborts publishing" {
+  write_curl_mock 200 "$(jq -cn '[range(100) | {metadata:{container:{tags:[]}}}]')" 404 '{}'
+  export MOCK_PAGE_TWO_CODE=200 MOCK_PAGE_TWO='[{"metadata":{"container":{"tags":["v1.18.0"]}}}]'
+  run env PATH="$MOCK_BIN:$PATH" "$SCRIPT" ghcr.io/octo/pkg v1.17.1 "" true refs/heads/main
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'"alias_tags": "v1.17"'* ]]
+  [[ "$output" == *'"move_latest": false'* ]]
+  [ "$(wc -l < "$MOCK_CURL_LOG")" -eq 2 ]
+
+  export MOCK_PAGE_TWO_CODE=404
+  run env PATH="$MOCK_BIN:$PATH" "$SCRIPT" ghcr.io/octo/pkg "" patch false refs/heads/main
+  [ "$status" -ne 0 ]
+}
+
+@test "invalid GHCR histories and HTTP errors cannot fall back to a different package" {
+  for body in '' 'broken' '{}' '[{}]' '[{"metadata":{"container":{"tags":"v1"}}}]'; do
+    write_curl_mock 200 "$body" 200 '[]'
+    run env PATH="$MOCK_BIN:$PATH" "$SCRIPT" ghcr.io/octo/pkg "" patch false refs/heads/main
+    [ "$status" -ne 0 ]
+  done
+  write_curl_mock 503 '{}' 200 '[]'
+  run env PATH="$MOCK_BIN:$PATH" "$SCRIPT" ghcr.io/octo/pkg "" patch false refs/heads/main
+  [ "$status" -ne 0 ]
+}
+
+@test "skopeo errors and invalid responses stop a bump" {
+  write_skopeo_mock
+  export MOCK_SKOPEO_RESPONSE="$BATS_TEST_TMPDIR/response"
+  run env PATH="$MOCK_BIN:$PATH" "$SCRIPT" registry.example/repo "" patch false refs/heads/main
+  [ "$status" -ne 0 ]
+  echo '{}' >"$MOCK_SKOPEO_RESPONSE"
+  run env PATH="$MOCK_BIN:$PATH" "$SCRIPT" registry.example/repo "" patch false refs/heads/main
+  [ "$status" -ne 0 ]
+}
+
+@test "latest compares full releases across prefixes while aliases stay scoped" {
+  write_skopeo_mock
+  export MOCK_SKOPEO_RESPONSE="$BATS_TEST_TMPDIR/response"
+  for prefix in "" main-; do
+    other=main-
+    if [ -n "$prefix" ]; then other=""; fi
+    printf '{"Tags":["%sv1.18.0"]}' "$other" >"$MOCK_SKOPEO_RESPONSE"
+    run bash -c 'PATH="$1:$PATH" "$2" registry.example/repo "$3" "" true refs/heads/main 2>/dev/null' \
+      _ "$MOCK_BIN" "$SCRIPT" "${prefix}v1.17.1"
+    [ "$status" -eq 0 ]
+    jq -e --arg aliases "${prefix}v1.17,${prefix}v1" '.alias_tags == $aliases and .move_latest == false' <<<"$output"
+  done
+}
+
+@test "execute tag routing through image naming and version resolution" {
+  export INPUT_GITHUB_TOKEN=mock GITHUB_ACTION_PATH="$ROOT_DIR/prebuild-devcontainer" GITHUB_REPOSITORY=Octo/Repo GITHUB_SHA=abc123
+  export INPUT_TARGET_BRANCH="" INPUT_IMAGE_NAME="" INPUT_REGISTRY=registry.example INPUT_VERSION="" INPUT_BUMP="" INPUT_VERSION_FORCE=false
+  export GITHUB_ENV="$BATS_TEST_TMPDIR/env" MOCK_SKOPEO_RESPONSE="$BATS_TEST_TMPDIR/response"
+  echo '{"Tags":[]}' >"$MOCK_SKOPEO_RESPONSE"
+  write_skopeo_mock
+  write_curl_mock 200 '{"status":"ahead"}' 200 '{"status":"ahead"}'
+  # Execute the composite's actual Bash blocks, loading GITHUB_ENV between steps.
+  for branch in python main; do
+    export GITHUB_REF=refs/tags/python-v1.0.0
+    if [ "$branch" = main ]; then export GITHUB_REF=refs/tags/v1.0.0; fi
+    : >"$GITHUB_ENV"
+    for step in "Set branch name" "Set dynamic image name" "Resolve version and cache source"; do
+      block=$(awk -v step="$step" '$0 == "    - name: " step {found=1}
+        found && /^      run: \|/ {body=1; next}
+        body && /^    - name:/ {exit}
+        body {print}' "$ACTION_FILE")
+      run env PATH="$MOCK_BIN:$PATH" bash -ec 'set -a; source "$GITHUB_ENV"; bash -e -c "$1"' _ "$block"
+      [ "$status" -eq 0 ]
+    done
+    grep -Fx "IMAGE_NAME=registry.example/octo/repo-$branch" "$GITHUB_ENV"
+    grep -Fx 'IMAGE_TAG=v1.0.0' "$GITHUB_ENV"
+    grep -qF "compare/abc123...$branch?" "$MOCK_CURL_LOG"
+  done
+}
+
+@test "an unknown repository allows the initial non-GHCR bump" {
+  cat > "$MOCK_BIN/skopeo" <<'MOCK'
+#!/usr/bin/env bash
+echo "name unknown: repository name not known to registry" >&2
+exit 1
+MOCK
+  chmod +x "$MOCK_BIN/skopeo"
+  run env PATH="$MOCK_BIN:$PATH" "$SCRIPT" registry.example/repo "" patch false refs/heads/main
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'"image_tag": "v0.0.1"'* ]]
 }
