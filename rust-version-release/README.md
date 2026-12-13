@@ -79,7 +79,7 @@ jobs:
 | --- | --- | :---: | --- |
 | `github_token` | GitHub token for publishing the GitHub Release and default apt_repo_token; pushes to this repository use the checkout credentials. | Yes | — |
 | `apt_repo_token` | Token with write access to apt_repo; defaults to github_token. | No | `""` |
-| `apt_signing_key` | ASCII-armoured GPG private key for signing APT metadata; leave blank for unsigned metadata. | No | `""` |
+| `apt_signing_key` | ASCII-armoured GPG private key for signing APT metadata; required for an already signed repository. | No | `""` |
 | `apt_signing_key_passphrase` | Passphrase for apt_signing_key; leave blank for an unencrypted key. | No | `""` |
 | `version` | Exact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to use bump_type. | No | `""` |
 | `bump_type` | Version component to bump: patch, minor, or major. Leave blank when version is set. | No | `""` |
@@ -166,7 +166,7 @@ Notes:
 - `github_token` is used for publishing the GitHub Release and as the default `apt_repo_token`. Commits and tags pushed to the current repository use the credentials persisted by `actions/checkout`, so keep its default `persist-credentials: true`; passing a PAT as `github_token` does not change those pushes or bypass branch protection.
 - For `apt_repo` clone/push operations, the action uses `apt_repo_token` when provided; otherwise it falls back to `github_token`.
 - For the initial target repository described in this repo, set `apt_repo` to `MiguelRodo/apt-miguelrodo`.
-- When `apt_signing_key` is omitted, the action publishes only the unsigned `Release` file and removes any stale `InRelease` / `Release.gpg`. Use this mode for repositories that do not require signature verification.
+- Supply `apt_signing_key` for signed repositories. Publishing without a key is supported only for unsigned repositories.
 - The public key published as `KEY.gpg` in the apt repository must match the private key supplied via `apt_signing_key`. To extract the public key from your private key and commit it to the apt repository, run:
   ```sh
   gpg --export --armor <FINGERPRINT> > KEY.gpg

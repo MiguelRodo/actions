@@ -215,23 +215,44 @@ SH
   [ "$(git show --name-only --format= HEAD)" = "Cargo.toml" ]
 }
 
-@test "rust-version-release tag runs fail when Cargo files do not match the tag" {
+# Run Cargo itself offline so the tests exercise TOML parsing and lock validation.
+setup_tagged_crate() {
   setup_cargo_repo
-  export NEW_VERSION=1.3.0 TAG=v1.3.0 GITHUB_REF_TYPE=tag
-
-  run bash -c "$(step_script 'Update Cargo version')"
-  [ "$status" -ne 0 ]
-  [[ "$output" == *"v1.3.0 was pushed with Cargo.toml or Cargo.lock not at version 1.3.0"* ]]
+  export PATH="${PATH#*:}" CARGO_NET_OFFLINE=true GITHUB_REF_TYPE=tag
+  unset CARGO_LOG
+  mkdir -p src
+  echo 'fn main() {}' >src/main.rs
+  sed -i "s/^version = .*/version='1.2.3' # package version/" Cargo.toml
+  cargo generate-lockfile
+  git add Cargo.toml Cargo.lock src/main.rs
+  git commit -qm 'prepare crate'
+  git checkout -q --detach
 }
 
-@test "rust-version-release tag runs accept matching Cargo files without committing" {
-  setup_cargo_repo
-  git checkout -q --detach
-  export NEW_VERSION=1.2.3 TAG=v1.2.3 GITHUB_REF_TYPE=tag
-  head="$(git rev-parse HEAD)"
+@test "rust-version-release rejects a different package version on a tag" {
+  setup_tagged_crate
+  export NEW_VERSION=1.3.0 TAG=v1.3.0
+  run bash -e -c "$(step_script 'Update Cargo version')"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"v1.3.0 was pushed with Cargo.toml not at version 1.3.0"* ]]
+  git diff --exit-code
+}
 
-  run bash -c "$(step_script 'Update Cargo version') && $(step_script 'Commit and push Cargo version bump')"
+@test "rust-version-release accepts matching tags without reformatting Cargo.toml" {
+  setup_tagged_crate
+  export NEW_VERSION=1.2.3 TAG=v1.2.3
+  run bash -e -c "$(step_script 'Update Cargo version')"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"No Cargo version change to commit."* ]]
-  [ "$(git rev-parse HEAD)" = "$head" ]
+  git diff --exit-code
+}
+
+@test "rust-version-release rejects a stale tagged Cargo.lock without rewriting it" {
+  setup_tagged_crate
+  export NEW_VERSION=1.2.3 TAG=v1.2.3
+  sed -i 's/1\.2\.3/1.2.2/' Cargo.lock
+  git commit -qam 'stale lockfile'
+  run bash -e -c "$(step_script 'Update Cargo version')"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"--locked"* ]]
+  git diff --exit-code
 }

@@ -1,7 +1,7 @@
 name: "Rust Version and Release"
 description: >
-  Determines a Rust project release version, validates semver progression, creates
-  and pushes a git tag, then builds .deb with cargo-deb and can publish generated .deb artifacts to apt.
+  Determines a Rust project release version, validates semver progression, builds
+  Debian packages before pushing the version and tag, and optionally publishes them to apt.
 author: "MiguelRodo"
 
 branding:
@@ -17,7 +17,7 @@ inputs:
     required: false
     default: ""
   apt_signing_key:
-    description: "ASCII-armoured GPG private key for signing APT metadata; leave blank for unsigned metadata."
+    description: "ASCII-armoured GPG private key for signing APT metadata; required for an already signed repository."
     required: false
     default: ""
   apt_signing_key_passphrase:
@@ -104,14 +104,21 @@ runs:
         NEW_VERSION: ${{ steps.get_version.outputs.version }}
         TAG: ${{ steps.get_version.outputs.tag }}
       run: |
+        if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+          # Check the package as Cargo sees it without rewriting the tagged files.
+          flags=(--format-version 1)
+          if [ -f Cargo.lock ]; then flags+=(--locked); else flags+=(--no-deps); fi
+          metadata=$(cargo metadata "${flags[@]}")
+          if ! jq -e --arg path "$PWD/Cargo.toml" --arg version "$NEW_VERSION" \
+            'any(.packages[]; .manifest_path == $path and .version == $version)' <<<"$metadata" >/dev/null; then
+            echo "Error: ${TAG} was pushed with Cargo.toml not at version ${NEW_VERSION}. Commit the version bump before tagging." >&2
+            exit 1
+          fi
+          exit 0
+        fi
         bash "$GITHUB_ACTION_PATH/../scripts/update-cargo-version.sh" "$NEW_VERSION" Cargo.toml
         if [ -f Cargo.lock ]; then
-          # Refresh only workspace package entries so the tagged commit builds with --locked.
           cargo update --workspace
-        fi
-        if [ "${GITHUB_REF_TYPE:-}" = "tag" ] && ! git diff --quiet -- Cargo.toml Cargo.lock; then
-          echo "Error: ${TAG} was pushed with Cargo.toml or Cargo.lock not at version ${NEW_VERSION}. Commit the version bump (including Cargo.lock) before tagging, or release with workflow_dispatch from a branch." >&2
-          exit 1
         fi
 
     - name: Build Debian packages
@@ -123,6 +130,7 @@ runs:
         cargo deb --output dist/
 
     - name: Commit and push Cargo version bump
+      if: github.ref_type != 'tag'
       shell: bash
       env:
         NEW_VERSION: ${{ steps.get_version.outputs.version }}

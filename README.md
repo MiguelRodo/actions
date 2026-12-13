@@ -13,7 +13,7 @@ Reusable composite GitHub Actions for common CI/CD, release, repository and deve
 | [Pre-build Dev Container](./prebuild-devcontainer/README.md) | Builds a devcontainer, pushes it to a container registry tagged with a git tag and SemVer aliases, and optionally updates the prebuild JSON. |
 | [Publish Quarto Site](./publish-quarto-site/README.md) | Publishes a Quarto site to the gh-pages branch, creating the branch if it does not already exist. |
 | [R Version and Release](./r-version-release/README.md) | Bumps the version in DESCRIPTION, builds the R package, pushes floating tags, and publishes a GitHub Release with the tarball. |
-| [Rust Version and Release](./rust-version-release/README.md) | Determines a Rust project release version, validates semver progression, creates and pushes a git tag, then builds .deb with cargo-deb and can publish generated .deb artifacts to apt. |
+| [Rust Version and Release](./rust-version-release/README.md) | Determines a Rust project release version, validates semver progression, builds Debian packages before pushing the version and tag, and optionally publishes them to apt. |
 | [Setup Project Infrastructure](./setup-project-infrastructure/README.md) | Bootstraps new multi-repo workspaces by linking working repo, devcontainers, caches, and tracking. |
 | [Version and Release](./version-release/README.md) | Bumps versions for Python (pyproject.toml) and R (DESCRIPTION) packages when present, creates a versioned git tag, updates floating major/minor tags, and publishes a GitHub Release. |
 <!-- action-catalogue:end -->

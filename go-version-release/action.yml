@@ -17,7 +17,7 @@ inputs:
     required: false
     default: ""
   apt_signing_key:
-    description: "ASCII-armoured GPG private key for signing APT metadata; leave blank for unsigned metadata."
+    description: "ASCII-armoured GPG private key for signing APT metadata; required for an already signed repository."
     required: false
     default: ""
   apt_signing_key_passphrase:
