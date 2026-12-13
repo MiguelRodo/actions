@@ -21,15 +21,17 @@ if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 
-# True when TAG sorts highest among strict semver tags matching the glob.
+# Re-read after the build. Use this same snapshot for the push leases.
+REMOTE_REFS="$(git ls-remote --tags --refs origin)"
+RELEASES="$(sed -nE 's|^.*refs/tags/(v[0-9]+\.[0-9]+\.[0-9]+)$|\1|p' <<<"$REMOTE_REFS")"
 is_highest() {
   local top
-  top="$({ git tag -l "$1" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; echo "$TAG"; } | sort -V | tail -1)"
+  top="$(printf '%s\n' "$RELEASES" "$TAG" | awk -v prefix="$1" 'index($0,prefix)==1' | sort -V | tail -1)"
   [[ "$top" == "$TAG" ]]
 }
 
 if [[ "$CHECK" == "true" ]]; then
-  if is_highest 'v*'; then echo "latest=true"; else echo "latest=false"; fi
+  if is_highest v; then echo "latest=true"; else echo "latest=false"; fi
   exit 0
 fi
 
@@ -39,9 +41,12 @@ bash "$SCRIPT_DIR/check-release-tag.sh" "$TAG" "$HEAD_SHA"
 MAJOR="${TAG%%.*}"
 MINOR="${TAG%.*}"
 REFS=()
+LEASES=()
 for name in "$MINOR" "$MAJOR" latest; do
-  if [[ "$name" == latest ]]; then glob="v*"; else glob="$name.*"; fi
-  if is_highest "$glob"; then
+  if [[ "$name" == latest ]]; then prefix=v; else prefix="$name."; fi
+  if is_highest "$prefix"; then
+    expected=$(awk -v ref="refs/tags/$name" '$2 == ref {print $1}' <<<"$REMOTE_REFS")
+    LEASES+=("--force-with-lease=refs/tags/$name:$expected")
     git tag -fa "$name" -m "Update $name to point to $TAG"
     REFS+=("refs/tags/$name")
   else
@@ -50,5 +55,5 @@ for name in "$MINOR" "$MAJOR" latest; do
 done
 
 if [[ ${#REFS[@]} -gt 0 ]]; then
-  git push --atomic --force origin "${REFS[@]}"
+  git push --atomic "${LEASES[@]}" origin "${REFS[@]}"
 fi

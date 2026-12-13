@@ -6,6 +6,11 @@ on:
   repository_dispatch:
     types: [release]
 
+# Serialize releases from all refs in this repository.
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest

@@ -14,6 +14,8 @@ setup() {
   echo base > file.txt
   git add file.txt
   git commit --quiet -m base
+  git init --quiet --bare "$BATS_TEST_TMPDIR/remote.git"
+  git remote add origin "$BATS_TEST_TMPDIR/remote.git"
 }
 
 @test "release version resolver normalizes exact version and tag refs" {
@@ -53,6 +55,7 @@ setup() {
 
 @test "release progression guard checks the previous semver tag" {
   git tag v1.2.3
+  git push --quiet origin v1.2.3
   run bash "$PROGRESSION" 1.2.4 false
   [ "$status" -eq 0 ]
   [[ "$output" == *"Version check passed"* ]]
@@ -64,6 +67,7 @@ setup() {
 
 @test "release progression guard validates and honours version_force" {
   git tag v1.2.3
+  git push --quiet origin v1.2.3
 
   run bash "$PROGRESSION" 9.9.9 true
   [ "$status" -eq 0 ]
@@ -97,8 +101,6 @@ setup() {
 }
 
 @test "release progression guard fails when origin has tags the checkout lacks" {
-  git init --quiet --bare "$BATS_TEST_TMPDIR/remote.git"
-  git remote add origin "$BATS_TEST_TMPDIR/remote.git"
   git tag v1.2.3
   git push --quiet origin v1.2.3
   git tag -d v1.2.3 >/dev/null
@@ -113,4 +115,26 @@ setup() {
   # The only remote tag being the one released (tag-push run) is fine.
   run bash "$PROGRESSION" 1.2.3 false
   [ "$status" -eq 0 ]
+}
+
+@test "partial release history and unreachable origin fail even with force" {
+  git tag v1.0.0
+  git tag v2.0.0
+  git push --quiet --tags origin
+  git tag -d v2.0.0
+  run bash "$PROGRESSION" 1.0.1 true
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"fetch-depth: 0"* ]]
+  git remote set-url origin "$BATS_TEST_TMPDIR/missing.git"
+  run bash "$PROGRESSION" 1.0.1 true
+  [ "$status" -ne 0 ]
+}
+
+@test "pushed tags override caller defaults and a retry validates bump_type" {
+  git tag v1.2.3
+  run env GITHUB_EVENT_NAME=push GITHUB_REF_TYPE=tag GITHUB_REF_NAME=v1.2.3 bash "$RESOLVE" 5.0.0 "" 0.0.0 true
+  [ "$status" -eq 0 ]
+  [ "$output" = 1.2.3 ]
+  run bash "$RESOLVE" "" bogus 0.0.0 false
+  [ "$status" -ne 0 ]
 }

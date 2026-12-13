@@ -37,6 +37,11 @@ on:
         type: boolean
         default: false
 
+# Serialize releases from all refs in this repository.
+concurrency:
+  group: publish-release
+  queue: max
+
 jobs:
   release:
     runs-on: ubuntu-latest

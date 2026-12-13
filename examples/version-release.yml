@@ -49,6 +49,11 @@ on:
         required: false
         type: string
 
+# Serialize releases from all refs in this repository.
+concurrency:
+  group: publish-release
+  queue: max
+
 jobs:
   version-release:
     runs-on: ubuntu-latest

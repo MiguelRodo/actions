@@ -120,3 +120,16 @@ remote_tag_commit() {
     [ "$status" -ne 0 ]
   done
 }
+
+@test "a newer release published during a build protects remote aliases" {
+  git tag v1.0.2 "$OLD_SHA"
+  git push --quiet origin v1.0.2
+  git tag -d v1.0.2
+  git tag v1.0.1
+  run bash "$PROMOTE_TAGS" --check v1.0.1
+  [ "$output" = "latest=false" ]
+  run bash "$PROMOTE_TAGS" v1.0.1
+  [ "$status" -eq 0 ]
+  [ "$(remote_tag_commit v1.0)" = "$OLD_SHA" ]
+  [ "$(remote_tag_commit latest)" = "$OLD_SHA" ]
+}

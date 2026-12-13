@@ -18,15 +18,15 @@ other_tags() {
 
 PREV_TAG="$(git tag --sort=version:refname | other_tags | tail -1)"
 
-# A shallow checkout hides earlier releases, which would skip this guard and
-# let floating tags move to an older release. Checked even with version_force.
-if [ -z "$PREV_TAG" ]; then
-  REMOTE_TAGS="$(git ls-remote --tags --refs origin 2>/dev/null | sed 's|.*refs/tags/||' | other_tags || true)"
-  if [ -n "$REMOTE_TAGS" ]; then
-    echo "Error: origin has release tags that are not in this checkout." >&2
-    echo "  Use actions/checkout with fetch-depth: 0 so every tag is fetched." >&2
-    exit 1
-  fi
+# A partial checkout can have some older tags but still miss the newest one.
+# Do not confuse a failed remote query with an empty release history.
+REMOTE_REFS="$(git ls-remote --tags --refs origin)"
+REMOTE_TAGS="$(cut -f2 <<<"$REMOTE_REFS" | cut -d/ -f3- | other_tags | LC_ALL=C sort)"
+LOCAL_TAGS="$(git tag | other_tags | LC_ALL=C sort)"
+if [[ "$(git rev-parse --is-shallow-repository)" == true || "$REMOTE_TAGS" != "$LOCAL_TAGS" ]]; then
+  echo "Error: release history is shallow or the local release tags differ from origin." >&2
+  echo "  Use actions/checkout with fetch-depth: 0 so every tag is fetched." >&2
+  exit 1
 fi
 
 if [ "$VERSION_FORCE_INPUT" = "true" ]; then

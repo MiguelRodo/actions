@@ -26,6 +26,11 @@ The calling workflow needs the following permission:
 | `contents: write` | Push version-bump commits, create/update tags, and publish the GitHub Release. |
 
 ```yaml
+# Serialize releases from all refs in this repository.
+concurrency:
+  group: publish-release
+  queue: max
+
 permissions:
   contents: write
 ```
