@@ -46,6 +46,12 @@ func installation(tool, exe string) (string, error) {
 		filepath.Base(resolved) != name || !info.Mode().IsRegular() || !owned(exe, info) || !owned(parent, dir) {
 		return "external", fmt.Errorf("refusing to replace %s: use its installer or rebuild the container, without elevation", exe)
 	}
+	if parent == filepath.Join(home, ".local", "bin") {
+		local := filepath.Dir(parent)
+		if fi, err := os.Lstat(local); err != nil || !fi.IsDir() || !owned(local, fi) {
+			return "external", fmt.Errorf("unsafe user installation directory %s", local)
+		}
+	}
 	for _, d := range filepath.SplitList(os.Getenv("PATH")) {
 		p := filepath.Join(d, name)
 		f, err := os.Stat(p)

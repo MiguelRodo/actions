@@ -95,6 +95,9 @@ func TestStandalone(t *testing.T) {
 	exercise("old", "0.9.0", true, "--check")
 	exercise("old", "0.11.0", true)
 	exercise("old", "0.9.0", false, "--version", "0.x.0")
+	exercise("old", "0.9.0", false, "--version=")
+	exercise("old", "0.9.0", false, "--version", "")
+	exercise("old", "0.9.0", false, "--version", "0.10.0", "--version", "0.9.0")
 	if entries, _ := os.ReadDir(filepath.Dir(path)); len(entries) != 1 || downloads != 0 {
 		t.Fatal("read-only operation wrote state or downloaded a binary")
 	}
@@ -109,6 +112,14 @@ func TestStandalone(t *testing.T) {
 	if downloads != 1 {
 		t.Fatal("repeat download")
 	}
+	if err := os.WriteFile(path, []byte("old"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	exercise("old", "0.9.0", true, "--rollback")
+	exercise("new", "0.9.0", true)
+	ownFixture(t, path)
+	exercise("old", "0.10.0", true, "--rollback")
+	exercise("new", "0.9.0", true, "--rollback")
 	if runtime.GOOS != "windows" {
 		if fi, _ := os.Stat(path); fi.Mode().Perm() != 0700 {
 			t.Fatal("changed mode")
@@ -171,5 +182,28 @@ func TestOwnership(t *testing.T) {
 	defer os.Chmod(path, 0700)
 	if _, err := installation("setupmjr", path); err == nil {
 		t.Fatal("accepted read-only executable")
+	}
+}
+
+func TestSharedParent(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX permissions")
+	}
+	path := localBinary(t)
+	home := os.Getenv("HOME")
+	parent := filepath.Join(home, ".local")
+	if err := os.Mkdir(parent, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(parent, 0775); err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(parent, "bin")
+	if err := os.Rename(filepath.Dir(path), bin); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin)
+	if _, err := installation("setupmjr", filepath.Join(bin, "setupmjr")); err == nil {
+		t.Fatal("accepted group-writable .local")
 	}
 }

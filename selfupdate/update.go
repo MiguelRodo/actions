@@ -17,6 +17,9 @@ import (
 	"strings"
 )
 
+// ErrUsage distinguishes malformed command lines from operational failures.
+var ErrUsage = errors.New("invalid self-update arguments")
+
 var stable = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
 var digest = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
@@ -33,16 +36,23 @@ func Run(tool, repo, current string, args []string) error {
 func run(tool, repo, current string, args []string, exe string) error {
 	flags := flag.NewFlagSet(tool+" self-update", flag.ContinueOnError)
 	check := flags.Bool("check", false, "report without writing or downloading binaries")
-	requested := flags.String("version", "", "select a stable X.Y.Z, allowing a downgrade")
+	var requested string
+	flags.Func("version", "select a stable X.Y.Z, allowing a downgrade", func(v string) error {
+		if requested != "" || !stable.MatchString(v) {
+			return fmt.Errorf("supply one stable version X.Y.Z")
+		}
+		requested = v
+		return nil
+	})
 	rollback := flags.Bool("rollback", false, "restore the previous binary offline")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
 		}
-		return err
+		return fmt.Errorf("%w: %v", ErrUsage, err)
 	}
-	if flags.NArg() != 0 || (*rollback && (*check || *requested != "")) || (*requested != "" && !stable.MatchString(*requested)) {
-		return fmt.Errorf("use %s self-update [--check] [--version X.Y.Z] or --rollback", tool)
+	if flags.NArg() != 0 || (*rollback && (*check || requested != "")) {
+		return fmt.Errorf("%w: use %s self-update [--check] [--version X.Y.Z] or --rollback", ErrUsage, tool)
 	}
 	method, advice := installation(tool, exe)
 	outcome, target := "failed", "unknown"
@@ -60,7 +70,7 @@ func run(tool, repo, current string, args []string, exe string) error {
 	var immutable bool
 	if !*rollback {
 		var err error
-		target, url, sum, immutable, err = release(tool, repo, *requested)
+		target, url, sum, immutable, err = release(tool, repo, requested)
 		if err != nil {
 			return err
 		}
@@ -73,7 +83,7 @@ func run(tool, repo, current string, args []string, exe string) error {
 		case target == current:
 			outcome = "current"
 			return nil
-		case *requested == "" && version.Compare("go"+current, "go"+target) > 0:
+		case requested == "" && version.Compare("go"+current, "go"+target) > 0:
 			outcome = "ahead"
 			return nil
 		case *check:
@@ -158,11 +168,23 @@ func run(tool, repo, current string, args []string, exe string) error {
 		return err
 	}
 	backup := filepath.Join(state, current+"-"+old)
-	if backup == previous {
-		return fmt.Errorf("current executable already occupies the rollback slot")
-	}
 	if now, err := os.Stat(exe); err != nil || !os.SameFile(now, info) {
 		return fmt.Errorf("installation changed during download")
+	}
+	if backup == previous {
+		// A manual reinstall may have restored the very same bytes.
+		saved, err := checksum(previous)
+		if err != nil || saved != old {
+			return fmt.Errorf("invalid existing backup %s", previous)
+		}
+		if *rollback {
+			outcome = "current"
+			return nil
+		}
+		if err := os.Remove(previous); err != nil {
+			return err
+		}
+		previous = ""
 	}
 	if err := replace(exe, next, backup); err != nil {
 		return err
