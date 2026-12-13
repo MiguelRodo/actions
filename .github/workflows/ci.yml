@@ -94,6 +94,9 @@ jobs:
         with:
           github_token: ${{ github.token }}
           path: ${{ runner.temp }}/publish-quarto-site-site
+          # Exercise the optional setups on a site with no DESCRIPTION or Python dependency files.
+          setup_r: "true"
+          setup_python: "true"
 
       - name: Verify gh-pages was created
         shell: bash

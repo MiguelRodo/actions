@@ -14,6 +14,7 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# The action force-pushes gh-pages, so concurrent runs would overwrite each other.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -39,3 +40,4 @@ jobs:
           # path: "."
           # setup_r: "false"
           # setup_python: "false"
+          # quarto_version: "1.11.9"   # or "release" for the newest release
