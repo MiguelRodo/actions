@@ -240,3 +240,15 @@ setup() {
   run grep -F 'git tag -f "$MAJOR" "$RELEASE_SHA"' "$WORKFLOW"
   [ "$status" -eq 0 ]
 }
+
+@test "release workflow checks version progression before tagging" {
+  check_line=$(grep -n 'check-release-progression.sh "${VERSION#v}" false' "$WORKFLOW" | cut -d: -f1)
+  tag_line=$(grep -n 'name: Create or Validate Version Tag' "$WORKFLOW" | cut -d: -f1)
+  [ -n "$check_line" ]
+  [ "$check_line" -lt "$tag_line" ]
+}
+
+@test "release workflow pushes floating tags atomically" {
+  run grep -F 'git push --atomic --force origin "refs/tags/$MINOR" "refs/tags/$MAJOR"' "$WORKFLOW"
+  [ "$status" -eq 0 ]
+}

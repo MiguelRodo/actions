@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+# EXIT traps can run before setup. Only remove the directory created here.
+APT_SIGNING_DIR=""
+
 apt_repository_require_tools() {
   local command_name
   for command_name in dpkg-deb dpkg-scanpackages apt-ftparchive; do
@@ -12,7 +15,6 @@ apt_repository_require_tools() {
 
 apt_repository_setup_signing() {
   SIGNING_KEY_FINGERPRINT=""
-  GNUPGHOME=""
   GPG_PASSPHRASE_FILE=""
 
   if [[ -z "${APT_SIGNING_KEY:-}" ]]; then
@@ -24,9 +26,9 @@ apt_repository_setup_signing() {
     return 1
   fi
 
-  GNUPGHOME="$(mktemp -d "${RUNNER_TEMP:-/tmp}/gnupg-XXXXXX")"
-  chmod 700 "$GNUPGHOME"
-  export GNUPGHOME
+  APT_SIGNING_DIR="$(mktemp -d "${RUNNER_TEMP:-/tmp}/gnupg-XXXXXX")"
+  chmod 700 "$APT_SIGNING_DIR"
+  export GNUPGHOME="$APT_SIGNING_DIR"
 
   { SIGNING_KEY_FINGERPRINT="$(printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --with-colons --import-options show-only --import 2>&3 | awk -F: '/^fpr:/ { print $10; exit }')"; } 3>&2
   if [[ -z "$SIGNING_KEY_FINGERPRINT" ]]; then
@@ -40,20 +42,28 @@ apt_repository_setup_signing() {
   fi
 
   if [[ -n "${APT_SIGNING_KEY_PASSPHRASE:-}" ]]; then
-    GPG_PASSPHRASE_FILE="$(mktemp "${RUNNER_TEMP:-/tmp}/gpg-passphrase-XXXXXX")"
-    chmod 600 "$GPG_PASSPHRASE_FILE"
-    printf '%s' "$APT_SIGNING_KEY_PASSPHRASE" > "$GPG_PASSPHRASE_FILE"
+    GPG_PASSPHRASE_FILE="$APT_SIGNING_DIR/passphrase"
+    (
+      umask 077
+      printf '%s' "$APT_SIGNING_KEY_PASSPHRASE" > "$GPG_PASSPHRASE_FILE"
+    )
+  fi
+}
+
+apt_repository_check_signing() {
+  if [[ -z "${SIGNING_KEY_FINGERPRINT:-}" ]] &&
+    [[ -e "$1/dists/stable/InRelease" || -e "$1/dists/stable/Release.gpg" ]]; then
+    echo "Error: the repository metadata is signed but apt_signing_key is empty; refusing to publish unsigned metadata." >&2
+    return 1
   fi
 }
 
 apt_repository_cleanup_signing() {
-  if [[ -n "${GNUPGHOME:-}" ]]; then
-    rm -rf "$GNUPGHOME"
+  if [[ -n "$APT_SIGNING_DIR" ]]; then
+    rm -rf -- "$APT_SIGNING_DIR"
+    APT_SIGNING_DIR=""
+    unset GNUPGHOME GPG_PASSPHRASE_FILE SIGNING_KEY_FINGERPRINT
   fi
-  if [[ -n "${GPG_PASSPHRASE_FILE:-}" ]]; then
-    rm -f "$GPG_PASSPHRASE_FILE"
-  fi
-  unset GNUPGHOME GPG_PASSPHRASE_FILE SIGNING_KEY_FINGERPRINT
 }
 
 apt_repository_regenerate_metadata() {
@@ -103,6 +113,10 @@ apt_repository_regenerate_metadata() {
     local arch_list
     arch_list="$(printf '%s ' "${sorted_arches[@]}")"
     arch_list="${arch_list% }"
+    # Write outside dists/stable so Release does not list itself or a stale copy.
+    local release_tmp
+    release_tmp="$(mktemp "${RUNNER_TEMP:-/tmp}/apt-release-XXXXXX")"
+    rm -f dists/stable/Release
     apt-ftparchive \
       -o APT::FTPArchive::Release::Origin="$repo_owner" \
       -o APT::FTPArchive::Release::Label="$repo_name" \
@@ -110,7 +124,8 @@ apt_repository_regenerate_metadata() {
       -o APT::FTPArchive::Release::Codename="stable" \
       -o APT::FTPArchive::Release::Architectures="$arch_list" \
       -o APT::FTPArchive::Release::Components="main" \
-      release dists/stable > dists/stable/Release
+      release dists/stable > "$release_tmp"
+    mv "$release_tmp" dists/stable/Release
 
     rm -f Packages Packages.gz Release
 

@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+# Cleanup may run before setup if a prerequisite is missing.
+GIT_ASKPASS_DIR=""
+
 setup_git_askpass() {
   if [[ -z "${GIT_TOKEN_FOR_ASKPASS:-}" ]]; then
     echo "Error: GIT_TOKEN_FOR_ASKPASS must be set before configuring Git authentication." >&2
