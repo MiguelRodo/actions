@@ -207,3 +207,34 @@ func TestSharedParent(t *testing.T) {
 		t.Fatal("accepted group-writable .local")
 	}
 }
+
+func TestReplacementDuringLookup(t *testing.T) {
+	path := localBinary(t)
+	old := client
+	t.Cleanup(func() { client = old })
+	client = &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Host != "api.github.com" {
+			t.Fatal("download started for stale installation")
+		}
+		if err := os.Rename(path, path+".first"); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("concurrent replacement"), 0700); err != nil {
+			t.Fatal(err)
+		}
+		asset := "setupmjr_" + runtime.GOOS + "_" + runtime.GOARCH + filepath.Ext(path)
+		body := fmt.Sprintf(`{"tag_name":"v2.0.0","assets":[{"name":%q,"state":"uploaded","digest":"sha256:%064d"}]}`, asset, 1)
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})}
+	state := filepath.Join(filepath.Dir(path), ".setupmjr-self-update")
+	if err := os.Mkdir(state, 0700); err != nil {
+		t.Fatal(err)
+	}
+	ownFixture(t, state)
+	if err := run("setupmjr", "setupmjr", "1.0.0", nil, path); err == nil || !strings.Contains(err.Error(), "changed during release lookup") {
+		t.Fatalf("got %v", err)
+	}
+	if contents, err := os.ReadFile(path); err != nil || string(contents) != "concurrent replacement" {
+		t.Fatal("lost concurrent update", err)
+	}
+}

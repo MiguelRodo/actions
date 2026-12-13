@@ -54,6 +54,10 @@ func run(tool, repo, current string, args []string, exe string) error {
 	if flags.NArg() != 0 || (*rollback && (*check || requested != "")) {
 		return fmt.Errorf("%w: use %s self-update [--check] [--version X.Y.Z] or --rollback", ErrUsage, tool)
 	}
+	info, err := os.Stat(exe)
+	if err != nil {
+		return err
+	}
 	method, advice := installation(tool, exe)
 	outcome, target := "failed", "unknown"
 	defer func() {
@@ -91,10 +95,6 @@ func run(tool, repo, current string, args []string, exe string) error {
 			return nil
 		}
 	}
-	info, err := os.Stat(exe)
-	if err != nil {
-		return err
-	}
 	state := filepath.Join(filepath.Dir(exe), "."+tool+"-self-update")
 	if !*rollback {
 		if err := os.Mkdir(state, 0700); err != nil && !errors.Is(err, os.ErrExist) {
@@ -109,6 +109,10 @@ func run(tool, repo, current string, args []string, exe string) error {
 		return fmt.Errorf("cannot stage update (another update in progress?): %w", err)
 	}
 	defer os.RemoveAll(stage)
+	// A competing update can complete while GitHub is returning metadata.
+	if now, err := os.Lstat(exe); err != nil || !os.SameFile(now, info) {
+		return fmt.Errorf("installation changed during release lookup")
+	}
 	entries, err := os.ReadDir(state)
 	if err != nil {
 		return err
