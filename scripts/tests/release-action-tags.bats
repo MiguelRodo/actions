@@ -133,3 +133,27 @@ remote_tag_commit() {
   [ "$(remote_tag_commit v1.0)" = "$OLD_SHA" ]
   [ "$(remote_tag_commit latest)" = "$OLD_SHA" ]
 }
+
+@test "a conflicting remote tag rejects both the package commit and tag" {
+  git branch -M main
+  git push --quiet origin HEAD:refs/tags/v1.1.0
+  echo 'Package: demo' > DESCRIPTION
+  git add DESCRIPTION
+  git commit -qm package
+  git push --quiet -u origin main
+  old=$(git rev-parse HEAD)
+  export NEW_VERSION=1.1.0
+  for action in version-release r-version-release; do
+    echo 'Version: 1.1.0' >> DESCRIPTION
+    block=$(awk '/^    - name: Commit version changes/ {found=1}
+      found && /^      run: \|/ {body=1; next}
+      body && /^    - name:/ {exit}
+      body {print}' "$ROOT_DIR/$action/action.yml")
+    run bash -e -c "$block"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"rejected"* ]]
+    [ "$(git -C "$REMOTE_DIR" rev-parse main)" = "$old" ]
+    git reset --quiet --hard "$old"
+    git tag -d v1.1.0
+  done
+}

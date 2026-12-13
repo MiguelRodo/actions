@@ -40,3 +40,11 @@ EOF
   commit_line=$(grep -n 'name: Commit version changes' "$action" | cut -d: -f1)
   [ "$build_line" -lt "$commit_line" ]
 }
+
+@test "a tab after Version is accepted and updated" {
+  file="$BATS_TEST_TMPDIR/DESCRIPTION"
+  printf 'Package: demo\nVersion:\t1.0.0\n' > "$file"
+  run bash "$SCRIPT" 1.0.1 "$file"
+  [ "$status" -eq 0 ]
+  grep -Fxq 'Version: 1.0.1' "$file"
+}

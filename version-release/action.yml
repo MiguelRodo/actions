@@ -116,7 +116,9 @@ runs:
             git add "${FILES_TO_ADD[@]}"
           fi
           git commit -m "chore: bump version to ${NEW_VERSION}"
-          git push
+          # A conflicting tag must leave the branch unchanged.
+          git tag -a "v$NEW_VERSION" -m "Release v$NEW_VERSION"
+          git push --atomic origin HEAD "refs/tags/v$NEW_VERSION"
         fi
 
     - name: Create or verify base tag
