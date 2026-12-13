@@ -49,7 +49,7 @@ permissions:
 | Input | Description | Required | Default |
 | --- | --- | :---: | --- |
 | `github_token` | Token for logging into the container registry and pushing commits. | Yes | — |
-| `target_branch` | Branch to use for image naming and pushing. Overrides the triggering branch if provided. | No | `""` |
+| `target_branch` | Branch to use for image naming and pushing. Overrides the triggering branch or tag prefix if provided. | No | `""` |
 | `no_cache` | Disable Docker cache during build (true/false). | No | `false` |
 | `create_prebuild_json` | Generate, commit, and push the prebuild devcontainer.json (true/false). | No | `false` |
 | `devcontainer_path` | Path to the .devcontainer directory, relative to the repo root. | No | `.devcontainer` |
@@ -71,35 +71,65 @@ It falls back gracefully in the following order:
 2. The immediately preceding SemVer tag (if bumping or providing a new version).
 3. The most recently created tag in the registry.
 
+## Image name and tag-triggered builds
+
+The image is `{registry}/{owner}/{repo}-{branch}` unless `image_name` is set. The branch is `target_branch`, otherwise the triggering branch. For a tag push without `target_branch` or `image_name`:
+
+| Pushed tag | Image | Primary tag |
+| --- | --- | --- |
+| `vX.Y.Z` (e.g. `v1.2.3`) | `…-main` | `v1.2.3` |
+| `{branch}-vX.Y.Z` (e.g. `python-v1.0.0`) | `…-python` | `v1.0.0` |
+
+Plain version tags always target a branch named `main`, even if the repository has a different default branch. For a branch such as `master`, push `master-v1.2.3`. Use a `**-v*` tag filter for branch names containing slashes. The image suffix replaces each slash with a hyphen.
+
+The tagged commit must be on that branch. Otherwise the build stops before anything is published, so a tag on another branch's commit cannot overwrite that branch's image. To publish a different branch, run the workflow manually with `target_branch`.
+
+## Serialize publishes
+
+Use the same job concurrency group for every workflow that publishes to the same image in this repository. The action reads the registry before building. Overlapping runs can both decide to move an alias and the older release can finish last. Include manual runs and tag pushes in the same queue.
+
+```yaml
+jobs:
+  build:
+    concurrency:
+      group: prebuild-devcontainer
+      queue: max
+    runs-on: ubuntu-latest
+    # Add checkout and prebuild steps here.
+```
+
+GitHub scopes concurrency groups to a repository. If multiple repositories publish the same image, coordinate them through one publishing workflow.
+
 ## SemVer Alias Tags
 
-When the tag matches a semantic versioning pattern, the action automatically creates and pushes additional alias tags:
+A release tag also moves alias tags so callers can pin a patch (`v1.2.3`), minor (`v1.2`) or major (`v1`) version:
 
-| Tag format | Primary tag | Alias tags created |
-| --- | --- | --- |
-| `vX.Y.Z` (e.g. `v1.2.3`) | `v1.2.3` | `v1.2`, `v1` |
-| `{prefix}-vX.Y.Z` (e.g. `main-v1.2.3`) | `main-v1.2.3` | `main-v1.2`, `main-v1` |
-| Any other format (e.g. `latest`) | as-is | *(none)* |
+| Primary tag | Alias tags created |
+| --- | --- |
+| `vX.Y.Z` (e.g. `v1.2.3`) | `v1.2`, `v1` and `latest` |
+| `{prefix}-vX.Y.Z` (e.g. `main-v1.2.3` set through `version`) | `main-v1.2`, `main-v1` and `latest` |
+| Any other format (e.g. `v2.0.0-rc1`) | *(none)* |
 
-This allows callers to pin to a specific patch (`v1.2.3`), minor (`v1.2`), or major (`v1`) version.
+Major and minor aliases compare releases with the same prefix. The shared `latest` tag compares full releases across all prefixes on the image. For example, a forced `v1.17.1` after `v1.18.0` moves `v1.17` but leaves `v1` and `latest` on `v1.18.0`.
 
 ## Version Progression Check
 
-When the image tag is a SemVer tag and the registry is `ghcr.io`, the action queries the registry for existing image versions and verifies that the new version is exactly **one major, minor, or patch increment** ahead of the previous one. This prevents accidental large version jumps or downgrades.
+When the image tag is a SemVer tag, the action queries the registry for existing image versions and verifies that the new version is exactly **one major, minor, or patch increment** ahead of the previous one. This prevents accidental large version jumps or downgrades.
 
 The check is automatically **skipped** when:
 
 * The tag is not a SemVer tag (e.g., `latest`).
 * No previous image exists in the registry yet.
-* The registry is not `ghcr.io`.
 
 Set `version_force: 'true'` to bypass the check entirely.
+
+The action reads all GHCR version pages or uses `skopeo list-tags` for other registries. Failed reads and invalid responses stop the build, even with `version_force`. Two initial GHCR 404 responses or a registry reporting an unknown repository are treated as a new package. Bumps start from `v0.0.0` when there are no full unprefixed releases.
 
 ## Examples
 
 ### Bump version automatically
 
-You can tell the action to automatically calculate the next version based on existing Git tags. *Note: Ensure your `actions/checkout` step uses `fetch-depth: 0` so the action can see previous tags.*
+The action can calculate the next version from the newest unprefixed release tag already in the container registry.
 
 ```yaml
       - name: Run Dev Container Prebuild

@@ -277,3 +277,77 @@ run_select() {
   [[ "$output" != *"myapp_2.0.0_amd64.deb"* ]]
   [[ "$output" != *"myapp_2.0.0_arm64.deb"* ]]
 }
+
+# ---------------------------------------------------------------------------
+# Version filtering and epochs
+# ---------------------------------------------------------------------------
+
+@test "pre-release style versions are left untouched and do not displace the final release" {
+  mk_deb myapp 1.0.0-rc1 amd64
+  mk_deb myapp 1.0.0 amd64
+  mk_deb myapp 0.9.0 amd64
+
+  run_select latest-per-minor
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+
+  run_select latest
+  [ "$status" -eq 0 ]
+  [ "$output" = "pool/main/m/myapp_0.9.0_amd64.deb" ]
+}
+
+@test "versions are compared with their epoch" {
+  mk_deb myapp 1:1.0.0 amd64
+  mk_deb myapp 2.0.0 amd64
+
+  run_select latest
+  [ "$status" -eq 0 ]
+  [ "$output" = "pool/main/m/myapp_2.0.0_amd64.deb" ]
+}
+
+@test "epoch is ignored when grouping into series" {
+  mk_deb myapp 1:1.0.0 amd64
+  mk_deb myapp 1.0.1 amd64
+  mk_deb myapp 2.0.0 amd64
+
+  run_select latest-per-minor
+  [ "$status" -eq 0 ]
+  [ "$output" = "pool/main/m/myapp_1.0.1_amd64.deb" ]
+}
+
+# ---------------------------------------------------------------------------
+# APT_PRUNE_KEEP
+# ---------------------------------------------------------------------------
+
+@test "keep: pinned versions are never removed and do not count towards retention" {
+  mk_deb myapp 1.0.0 amd64
+  mk_deb myapp 1.0.0 arm64
+  mk_deb myapp 1.1.0 amd64
+  mk_deb myapp 2.0.0 amd64
+  mk_deb other 1.0.0 amd64
+  mk_deb other 2.0.0 amd64
+
+  APT_PRUNE_KEEP=$' myapp=1.0.0, other=1.0.0\n\n' run bash "$SCRIPT" latest "$REPO_DIR"
+  [ "$status" -eq 0 ]
+  [ "$output" = "pool/main/m/myapp_1.1.0_amd64.deb" ]
+}
+
+@test "keep: rejects malformed entries" {
+  mk_deb myapp 1.0.0 amd64
+
+  APT_PRUNE_KEEP="myapp" run bash "$SCRIPT" latest "$REPO_DIR"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"package=version"* ]]
+}
+
+@test "a package path cannot inject plan fields or lines" {
+  for separator in $'\n' $'\t'; do
+    directory="$REPO_DIR/pool/main/one${separator}two"
+    mkdir -p "$directory"
+    touch "$directory/demo_1.0.0_amd64.deb"
+    run_select latest
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"package path contains a control character"* ]]
+    rm "$directory/demo_1.0.0_amd64.deb"
+  done
+}

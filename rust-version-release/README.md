@@ -195,3 +195,11 @@ This action adds comprehensive release workflow capabilities:
 - **Cargo updates:** automatically bumps and commits `Cargo.toml` and `Cargo.lock` after a successful build.
 - **Floating tags:** updates `vX`, `vX.Y` and `latest` when the version is newest in their respective ranges.
 - **APT repository management:** publishes `.deb` artifacts to a full apt repository layout and can sign metadata (`Release`, `InRelease`, `Release.gpg`) with GPG.
+
+## Debian publication history
+
+When APT publishing is enabled, the shared publisher requires Python 3.11+.
+It appends the versioned asset URL, package metadata, SHA-256 and source commit
+to `archive.json` and renders `ARCHIVE.md` in the APT repository. It refuses to
+overwrite a pool file with different bytes. The [prune action](../apt-repo-prune)
+independently checks the upstream asset before removing a package from APT.

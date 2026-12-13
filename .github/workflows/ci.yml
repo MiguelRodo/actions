@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    # Test stacked PRs against their immediate base before they reach main.
 
 jobs:
   actionlint:
@@ -76,7 +76,7 @@ jobs:
         shell: bash
         run: |
           remote="$RUNNER_TEMP/publish-quarto-site-remote.git"
-          site="$RUNNER_TEMP/publish-quarto-site-site"
+          site="$RUNNER_TEMP/fresh Quarto site"
           git init --bare "$remote"
           git init "$site"
           git -C "$site" config user.name "Test User"
@@ -93,7 +93,10 @@ jobs:
         uses: ./publish-quarto-site
         with:
           github_token: ${{ github.token }}
-          path: ${{ runner.temp }}/publish-quarto-site-site
+          path: ${{ runner.temp }}/fresh Quarto site
+          # Exercise the optional setups on a site with no DESCRIPTION or Python dependency files.
+          setup_r: "true"
+          setup_python: "true"
 
       - name: Verify gh-pages was created
         shell: bash
@@ -101,3 +104,20 @@ jobs:
           remote="$RUNNER_TEMP/publish-quarto-site-remote.git"
           git --git-dir="$remote" rev-parse --verify refs/heads/gh-pages
           git --git-dir="$remote" cat-file -e refs/heads/gh-pages:index.html
+
+  selfupdate:
+    name: Standalone updater
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache-dependency-path: selfupdate/go.sum
+      - run: go test ./...
+        working-directory: selfupdate

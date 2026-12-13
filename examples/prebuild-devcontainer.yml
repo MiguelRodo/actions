@@ -1,8 +1,10 @@
 # .github/workflows/prebuild-devcontainer.yml
 #
 # Builds and pushes a pre-built Dev Container image to GHCR whenever a SemVer
-# tag (e.g. v1.2.3 or main-v1.2.3) is pushed, or on manual dispatch.
+# tag is pushed, or on manual dispatch. v1.2.3 publishes the main branch's
+# image; python-v1.0.0 publishes v1.0.0 of the python branch's image.
 #
+# Before enabling tag pushes, update the v3.0.0 pin to a release with branch routing.
 # Copy this file into your repository's .github/workflows/ directory.
 
 name: Pre-build Dev Container
@@ -10,8 +12,8 @@ name: Pre-build Dev Container
 on:
   push:
     tags:
-      - 'v*'
-      - '*-v*'
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+      - '**-v[0-9]+.[0-9]+.[0-9]+*'
   workflow_dispatch:
     inputs:
       version:
@@ -38,8 +40,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}
-      cancel-in-progress: true
+      # All workflows publishing these images must share this group.
+      group: prebuild-devcontainer
+      queue: max
     permissions:
       contents: write   # push prebuild/devcontainer.json
       packages: write   # push image to GHCR
@@ -47,8 +50,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
 
       - name: Pre-build Dev Container
         id: prebuild

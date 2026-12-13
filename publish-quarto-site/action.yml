@@ -8,7 +8,7 @@ branding:
 
 inputs:
   github_token:
-    description: "GitHub token used to push to the gh-pages branch."
+    description: "Token exposed to Quarto as GITHUB_TOKEN. Pushes to gh-pages use the credentials persisted by actions/checkout, so keep persist-credentials enabled; this token does not change who pushes."
     required: true
   path:
     description: "Path to the Quarto project to publish."
@@ -22,10 +22,24 @@ inputs:
     description: "Whether to install Python and set up Python dependencies before rendering."
     required: false
     default: "false"
+  quarto_version:
+    description: "Quarto version to install, for example 1.11.9. Use release for the newest release at run time."
+    required: false
+    default: "1.11.9"
 
 runs:
   using: "composite"
   steps:
+    - name: Validate Quarto version
+      shell: bash
+      env:
+        QUARTO_VERSION: ${{ inputs.quarto_version }}
+      run: |
+        if [[ "$QUARTO_VERSION" != release && ! "$QUARTO_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "Expected quarto_version to be X.Y.Z or release." >&2
+          exit 1
+        fi
+
     - name: Bootstrap gh-pages when missing
       shell: bash
       env:
@@ -43,8 +57,21 @@ runs:
       with:
         use-public-rspm: true
 
-    - name: Install R dependencies
+    - name: Check for R DESCRIPTION
+      id: r-description
       if: ${{ inputs.setup_r == 'true' }}
+      shell: bash
+      env:
+        PROJECT_PATH: ${{ inputs.path }}
+      run: |
+        if [[ -f "$PROJECT_PATH/DESCRIPTION" ]]; then
+          echo "present=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "::notice::No DESCRIPTION in $PROJECT_PATH; skipping R dependency installation."
+        fi
+
+    - name: Install R dependencies
+      if: ${{ steps.r-description.outputs.present == 'true' }}
       uses: r-lib/actions/setup-r-dependencies@465b7d8e732ca3921382b1674c59bada9cbf3399 # v2
       with:
         working-directory: ${{ inputs.path }}
@@ -55,10 +82,6 @@ runs:
       uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
       with:
         python-version: "3.x"
-        cache: "pip"
-        cache-dependency-path: |
-          **/requirements*.txt
-          **/pyproject.toml
 
     - name: Install Python dependencies
       if: ${{ inputs.setup_python == 'true' }}
@@ -74,11 +97,15 @@ runs:
 
     - name: Set up Quarto
       uses: quarto-dev/quarto-actions/setup@8a96df13519ee81fd526f2dfca5962811136661b # v2.2.0
+      with:
+        version: ${{ inputs.quarto_version }}
 
     - name: Publish Quarto site to gh-pages
       uses: quarto-dev/quarto-actions/publish@8a96df13519ee81fd526f2dfca5962811136661b # v2.2.0
       with:
         target: gh-pages
-        path: ${{ inputs.path }}
+        # The pinned publish action inserts path into a Bash command verbatim.
+        path: '"$QUARTO_PROJECT_PATH"'
       env:
+        QUARTO_PROJECT_PATH: ${{ inputs.path }}
         GITHUB_TOKEN: ${{ inputs.github_token }}
