@@ -51,6 +51,8 @@ git clone \
   "${GITHUB_SERVER_URL}/${APT_REPO_INPUT}.git" \
   "$APT_REPO_DIR"
 
+apt_repository_check_signing "$APT_REPO_DIR"
+
 publish_deb() {
   local source_deb="$1"
   local copy_mode="$2"
