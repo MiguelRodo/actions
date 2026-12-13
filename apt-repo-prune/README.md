@@ -49,7 +49,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: MiguelRodo/actions/apt-repo-prune@<reviewed-v4-commit-sha>
+      - uses: MiguelRodo/actions/apt-repo-prune@8ede6058c59d4df85f54b1be74bceba971a734d2 # v4 implementation
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           archive_repositories: |
@@ -91,7 +91,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: MiguelRodo/actions/apt-repo-prune@<reviewed-v4-commit-sha>
+      - uses: MiguelRodo/actions/apt-repo-prune@8ede6058c59d4df85f54b1be74bceba971a734d2 # v4 implementation
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           archive_repositories: |

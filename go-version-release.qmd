@@ -64,10 +64,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: MiguelRodo/actions/go-version-release@v3
+      - uses: MiguelRodo/actions/go-version-release@8ede6058c59d4df85f54b1be74bceba971a734d2 # v4 implementation
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           apt_repo_token: ${{ secrets.APT_REPO_TOKEN }}
