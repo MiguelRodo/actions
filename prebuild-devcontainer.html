@@ -194,6 +194,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#permissions" id="toc-permissions" class="nav-link" data-scroll-target="#permissions">Permissions</a></li>
   <li><a href="#inputs" id="toc-inputs" class="nav-link" data-scroll-target="#inputs">Inputs</a></li>
   <li><a href="#intelligent-caching" id="toc-intelligent-caching" class="nav-link" data-scroll-target="#intelligent-caching">Intelligent Caching</a></li>
+  <li><a href="#image-name-and-tag-triggered-builds" id="toc-image-name-and-tag-triggered-builds" class="nav-link" data-scroll-target="#image-name-and-tag-triggered-builds">Image name and tag-triggered builds</a></li>
+  <li><a href="#serialize-publishes" id="toc-serialize-publishes" class="nav-link" data-scroll-target="#serialize-publishes">Serialize publishes</a></li>
   <li><a href="#semver-alias-tags" id="toc-semver-alias-tags" class="nav-link" data-scroll-target="#semver-alias-tags">SemVer Alias Tags</a></li>
   <li><a href="#version-progression-check" id="toc-version-progression-check" class="nav-link" data-scroll-target="#version-progression-check">Version Progression Check</a></li>
   <li><a href="#examples" id="toc-examples" class="nav-link" data-scroll-target="#examples">Examples</a>
@@ -334,7 +336,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="even">
 <td><code>target_branch</code></td>
-<td>Branch to use for image naming and pushing. Overrides the triggering branch if provided.</td>
+<td>Branch to use for image naming and pushing. Overrides the triggering branch or tag prefix if provided.</td>
 <td style="text-align: center;">No</td>
 <td><code>""</code></td>
 </tr>
@@ -411,18 +413,55 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>The most recently created tag in the registry.</li>
 </ol>
 </section>
+<section id="image-name-and-tag-triggered-builds" class="level2">
+<h2 class="anchored" data-anchor-id="image-name-and-tag-triggered-builds">Image name and tag-triggered builds</h2>
+<p>The image is <code>{registry}/{owner}/{repo}-{branch}</code> unless <code>image_name</code> is set. The branch is <code>target_branch</code>, otherwise the triggering branch. For a tag push without <code>target_branch</code> or <code>image_name</code>:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Pushed tag</th>
+<th>Image</th>
+<th>Primary tag</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>vX.Y.Z</code> (e.g.&nbsp;<code>v1.2.3</code>)</td>
+<td><code>…-main</code></td>
+<td><code>v1.2.3</code></td>
+</tr>
+<tr class="even">
+<td><code>{branch}-vX.Y.Z</code> (e.g.&nbsp;<code>python-v1.0.0</code>)</td>
+<td><code>…-python</code></td>
+<td><code>v1.0.0</code></td>
+</tr>
+</tbody>
+</table>
+<p>Plain version tags always target a branch named <code>main</code>, even if the repository has a different default branch. For a branch such as <code>master</code>, push <code>master-v1.2.3</code>. Use a <code>**-v*</code> tag filter for branch names containing slashes. The image suffix replaces each slash with a hyphen.</p>
+<p>The tagged commit must be on that branch. Otherwise the build stops before anything is published, so a tag on another branch’s commit cannot overwrite that branch’s image. To publish a different branch, run the workflow manually with <code>target_branch</code>.</p>
+</section>
+<section id="serialize-publishes" class="level2">
+<h2 class="anchored" data-anchor-id="serialize-publishes">Serialize publishes</h2>
+<p>Use the same job concurrency group for every workflow that publishes to the same image in this repository. The action reads the registry before building. Overlapping runs can both decide to move an alias and the older release can finish last. Include manual runs and tag pushes in the same queue.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">jobs</span><span class="kw">:</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">build</span><span class="kw">:</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">concurrency</span><span class="kw">:</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">group</span><span class="kw">:</span><span class="at"> prebuild-devcontainer</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">queue</span><span class="kw">:</span><span class="at"> max</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">runs-on</span><span class="kw">:</span><span class="at"> ubuntu-latest</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="co">    # Add checkout and prebuild steps here.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>GitHub scopes concurrency groups to a repository. If multiple repositories publish the same image, coordinate them through one publishing workflow.</p>
+</section>
 <section id="semver-alias-tags" class="level2">
 <h2 class="anchored" data-anchor-id="semver-alias-tags">SemVer Alias Tags</h2>
-<p>When the tag matches a semantic versioning pattern, the action automatically creates and pushes additional alias tags:</p>
+<p>A release tag also moves alias tags so callers can pin a patch (<code>v1.2.3</code>), minor (<code>v1.2</code>) or major (<code>v1</code>) version:</p>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
+<col style="width: 50%">
+<col style="width: 50%">
 </colgroup>
 <thead>
 <tr class="header">
-<th>Tag format</th>
 <th>Primary tag</th>
 <th>Alias tags created</th>
 </tr>
@@ -430,79 +469,76 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td><code>vX.Y.Z</code> (e.g.&nbsp;<code>v1.2.3</code>)</td>
-<td><code>v1.2.3</code></td>
-<td><code>v1.2</code>, <code>v1</code></td>
+<td><code>v1.2</code>, <code>v1</code> and <code>latest</code></td>
 </tr>
 <tr class="even">
-<td><code>{prefix}-vX.Y.Z</code> (e.g.&nbsp;<code>main-v1.2.3</code>)</td>
-<td><code>main-v1.2.3</code></td>
-<td><code>main-v1.2</code>, <code>main-v1</code></td>
+<td><code>{prefix}-vX.Y.Z</code> (e.g.&nbsp;<code>main-v1.2.3</code> set through <code>version</code>)</td>
+<td><code>main-v1.2</code>, <code>main-v1</code> and <code>latest</code></td>
 </tr>
 <tr class="odd">
-<td>Any other format (e.g.&nbsp;<code>latest</code>)</td>
-<td>as-is</td>
+<td>Any other format (e.g.&nbsp;<code>v2.0.0-rc1</code>)</td>
 <td><em>(none)</em></td>
 </tr>
 </tbody>
 </table>
-<p>This allows callers to pin to a specific patch (<code>v1.2.3</code>), minor (<code>v1.2</code>), or major (<code>v1</code>) version.</p>
+<p>Major and minor aliases compare releases with the same prefix. The shared <code>latest</code> tag compares full releases across all prefixes on the image. For example, a forced <code>v1.17.1</code> after <code>v1.18.0</code> moves <code>v1.17</code> but leaves <code>v1</code> and <code>latest</code> on <code>v1.18.0</code>.</p>
 </section>
 <section id="version-progression-check" class="level2">
 <h2 class="anchored" data-anchor-id="version-progression-check">Version Progression Check</h2>
-<p>When the image tag is a SemVer tag and the registry is <code>ghcr.io</code>, the action queries the registry for existing image versions and verifies that the new version is exactly <strong>one major, minor, or patch increment</strong> ahead of the previous one. This prevents accidental large version jumps or downgrades.</p>
+<p>When the image tag is a SemVer tag, the action queries the registry for existing image versions and verifies that the new version is exactly <strong>one major, minor, or patch increment</strong> ahead of the previous one. This prevents accidental large version jumps or downgrades.</p>
 <p>The check is automatically <strong>skipped</strong> when:</p>
 <ul>
 <li>The tag is not a SemVer tag (e.g., <code>latest</code>).</li>
 <li>No previous image exists in the registry yet.</li>
-<li>The registry is not <code>ghcr.io</code>.</li>
 </ul>
 <p>Set <code>version_force: 'true'</code> to bypass the check entirely.</p>
+<p>The action reads all GHCR version pages or uses <code>skopeo list-tags</code> for other registries. Failed reads and invalid responses stop the build, even with <code>version_force</code>. Two initial GHCR 404 responses or a registry reporting an unknown repository are treated as a new package. Bumps start from <code>v0.0.0</code> when there are no full unprefixed releases.</p>
 </section>
 <section id="examples" class="level2">
 <h2 class="anchored" data-anchor-id="examples">Examples</h2>
 <section id="bump-version-automatically" class="level3">
 <h3 class="anchored" data-anchor-id="bump-version-automatically">Bump version automatically</h3>
-<p>You can tell the action to automatically calculate the next version based on existing Git tags. <em>Note: Ensure your <code>actions/checkout</code> step uses <code>fetch-depth: 0</code> so the action can see previous tags.</em></p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Run Dev Container Prebuild</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/prebuild-devcontainer@v3</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">with</span><span class="kw">:</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">github_token</span><span class="kw">:</span><span class="at"> ${{ secrets.GITHUB_TOKEN }}</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">bump_type</span><span class="kw">:</span><span class="at"> </span><span class="st">'patch'</span><span class="co"> # Will increment v1.2.3 to v1.2.4</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</section>
-<section id="manual-trigger-with-an-exact-version" class="level3">
-<h3 class="anchored" data-anchor-id="manual-trigger-with-an-exact-version">Manual trigger with an exact version</h3>
+<p>The action can calculate the next version from the newest unprefixed release tag already in the container registry.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Run Dev Container Prebuild</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/prebuild-devcontainer@v3</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">with</span><span class="kw">:</span></span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">github_token</span><span class="kw">:</span><span class="at"> ${{ secrets.GITHUB_TOKEN }}</span></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">version</span><span class="kw">:</span><span class="at"> </span><span class="st">'v2.0.0'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">bump_type</span><span class="kw">:</span><span class="at"> </span><span class="st">'patch'</span><span class="co"> # Will increment v1.2.3 to v1.2.4</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
-<section id="custom-image-name" class="level3">
-<h3 class="anchored" data-anchor-id="custom-image-name">Custom image name</h3>
+<section id="manual-trigger-with-an-exact-version" class="level3">
+<h3 class="anchored" data-anchor-id="manual-trigger-with-an-exact-version">Manual trigger with an exact version</h3>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Run Dev Container Prebuild</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/prebuild-devcontainer@v3</span></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">with</span><span class="kw">:</span></span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">github_token</span><span class="kw">:</span><span class="at"> ${{ secrets.GITHUB_TOKEN }}</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">image_name</span><span class="kw">:</span><span class="at"> </span><span class="st">'ghcr.io/myorg/my-devcontainer'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">version</span><span class="kw">:</span><span class="at"> </span><span class="st">'v2.0.0'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
-<section id="non-default-devcontainer-path" class="level3">
-<h3 class="anchored" data-anchor-id="non-default-devcontainer-path">Non-default devcontainer path</h3>
+<section id="custom-image-name" class="level3">
+<h3 class="anchored" data-anchor-id="custom-image-name">Custom image name</h3>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Run Dev Container Prebuild</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/prebuild-devcontainer@v3</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">with</span><span class="kw">:</span></span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">github_token</span><span class="kw">:</span><span class="at"> ${{ secrets.GITHUB_TOKEN }}</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">devcontainer_path</span><span class="kw">:</span><span class="at"> </span><span class="st">'src/.devcontainer'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">image_name</span><span class="kw">:</span><span class="at"> </span><span class="st">'ghcr.io/myorg/my-devcontainer'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="non-default-devcontainer-path" class="level3">
+<h3 class="anchored" data-anchor-id="non-default-devcontainer-path">Non-default devcontainer path</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Run Dev Container Prebuild</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/prebuild-devcontainer@v3</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">with</span><span class="kw">:</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">github_token</span><span class="kw">:</span><span class="at"> ${{ secrets.GITHUB_TOKEN }}</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">devcontainer_path</span><span class="kw">:</span><span class="at"> </span><span class="st">'src/.devcontainer'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="using-a-non-github-container-registry" class="level3">
 <h3 class="anchored" data-anchor-id="using-a-non-github-container-registry">Using a non-GitHub container registry</h3>
 <p>When using a custom <code>image_name</code>, the <code>registry</code> input is only used for login—it is not automatically prepended to the image name. Ensure they match.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Run Dev Container Prebuild</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/prebuild-devcontainer@v3</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">with</span><span class="kw">:</span></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">github_token</span><span class="kw">:</span><span class="at"> ${{ secrets.REGISTRY_TOKEN }}</span></span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">registry</span><span class="kw">:</span><span class="at"> </span><span class="st">'registry.example.com'</span></span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">registry_username</span><span class="kw">:</span><span class="at"> </span><span class="st">'my-username'</span></span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">image_name</span><span class="kw">:</span><span class="at"> </span><span class="st">'[registry.example.com/myorg/my-devcontainer](https://registry.example.com/myorg/my-devcontainer)'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> Run Dev Container Prebuild</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/prebuild-devcontainer@v3</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">with</span><span class="kw">:</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">github_token</span><span class="kw">:</span><span class="at"> ${{ secrets.REGISTRY_TOKEN }}</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">registry</span><span class="kw">:</span><span class="at"> </span><span class="st">'registry.example.com'</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">registry_username</span><span class="kw">:</span><span class="at"> </span><span class="st">'my-username'</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">image_name</span><span class="kw">:</span><span class="at"> </span><span class="st">'[registry.example.com/myorg/my-devcontainer](https://registry.example.com/myorg/my-devcontainer)'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 </section>
 <section id="smart-metadata-injection-build-info" class="level2">
