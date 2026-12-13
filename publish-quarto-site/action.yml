@@ -23,7 +23,7 @@ inputs:
     required: false
     default: "false"
   quarto_version:
-    description: "Quarto version to install on Linux and macOS, for example 1.11.9. Use release for the newest release at run time."
+    description: "Quarto version to install, for example 1.11.9. Use release for the newest release at run time."
     required: false
     default: "1.11.9"
 
