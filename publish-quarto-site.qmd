@@ -63,7 +63,7 @@ concurrency:
 | `path` | Path to the Quarto project to publish. | No | `.` |
 | `setup_r` | Whether to install R and set up R dependencies before rendering. | No | `false` |
 | `setup_python` | Whether to install Python and set up Python dependencies before rendering. | No | `false` |
-| `quarto_version` | Quarto version to install, for example 1.11.9. Use release for the newest release at run time. | No | `1.11.9` |
+| `quarto_version` | Quarto version to install on Linux and macOS, for example 1.11.9. Use release for the newest release at run time. | No | `1.11.9` |
 <!-- action-inputs:end -->
 
 ## ⚙️ How It Works
@@ -71,7 +71,7 @@ concurrency:
 1. Creates a minimal empty `gh-pages` branch only when the remote does not already have one. Quarto's non-interactive GitHub Actions path requires that branch to exist.
 2. Optionally installs R when `setup_r` is enabled, plus the dependencies in `DESCRIPTION` when `path` contains one (otherwise it skips them with a notice).
 3. Optionally installs Python when `setup_python` is enabled, plus `requirements.txt` or the `pyproject.toml` project in `path` when present.
-4. Installs the Quarto version in `quarto_version` via [`quarto-dev/quarto-actions/setup@v2`](https://github.com/quarto-dev/quarto-actions). Set it to `release` to take the newest release at run time.
+4. On Linux and macOS, installs the Quarto version in `quarto_version` via [`quarto-dev/quarto-actions/setup@v2`](https://github.com/quarto-dev/quarto-actions). Set it to `release` to take the newest release at run time. On Windows the upstream installer uses Scoop and ignores the version input.
 5. Publishes via [`quarto-dev/quarto-actions/publish@v2`](https://github.com/quarto-dev/quarto-actions).
 
 ---
