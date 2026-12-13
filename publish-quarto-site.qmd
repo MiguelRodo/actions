@@ -43,11 +43,11 @@ Each publish replaces the whole `gh-pages` tree with the rendered site and force
 
 * Do not keep anything else on `gh-pages`, such as another site or an APT repository: it is deleted on the next publish.
 * A custom domain `CNAME` must be a Quarto project resource (for example `resources: [CNAME]` in `_quarto.yml`), or it is removed.
-* Any other commit to `gh-pages` is overwritten. Two concurrent runs both force-push and the last to finish wins, so give the calling workflow a `concurrency` group:
+* Any other commit to `gh-pages` is overwritten. Two concurrent runs both force-push and the last to finish wins, so use the same fixed concurrency group for all branches and workflows that publish this site.
 
 ```yaml
 concurrency:
-  group: publish-quarto-site-${{ github.ref }}
+  group: publish-gh-pages
   cancel-in-progress: true
 ```
 

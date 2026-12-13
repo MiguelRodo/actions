@@ -16,7 +16,7 @@ on:
 
 # The action force-pushes gh-pages, so concurrent runs would overwrite each other.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: publish-gh-pages
   cancel-in-progress: true
 
 permissions:
