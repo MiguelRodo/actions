@@ -112,6 +112,26 @@ EOF
   [ ! -e "$REPO_DIR/dists/stable/Release.gpg" ]
 }
 
+@test "Release is generated outside dists/stable so it never lists itself" {
+  touch "$REPO_DIR/pool/main/d/demo_1.0.0_amd64.deb"
+  mkdir -p "$REPO_DIR/dists/stable"
+  printf 'stale\n' > "$REPO_DIR/dists/stable/Release"
+  cat > "$MOCK_BIN/apt-ftparchive" <<'EOF'
+#!/usr/bin/env bash
+if [ -e dists/stable/Release ]; then
+  echo "Release must not exist while apt-ftparchive scans dists/stable" >&2
+  exit 42
+fi
+printf 'generated\n'
+EOF
+  chmod +x "$MOCK_BIN/apt-ftparchive"
+
+  RUNNER_TEMP="$BATS_TEST_TMPDIR" run_metadata error
+  [ "$status" -eq 0 ]
+  [ "$(cat "$REPO_DIR/dists/stable/Release")" = "generated" ]
+  [ -z "$(find "$BATS_TEST_TMPDIR" -maxdepth 1 -name 'apt-release-*')" ]
+}
+
 @test "publisher mode rejects an empty repository" {
   run_metadata error
   [ "$status" -ne 0 ]
@@ -137,4 +157,27 @@ EOF
     run grep -F 'apt_repository_regenerate_metadata' "$consumer"
     [ "$status" -eq 0 ]
   done
+}
+
+@test "signing with a passphrase creates a private file and removes it on cleanup" {
+  cat > "$MOCK_BIN/gpg" <<'MOCK'
+#!/usr/bin/env bash
+cat >/dev/null
+if [[ "$*" == *show-only* ]]; then
+  echo 'fpr:::::::::ABCDEF:'
+fi
+MOCK
+  chmod +x "$MOCK_BIN/gpg"
+  run env RUNNER_TEMP="$BATS_TEST_TMPDIR" APT_SIGNING_KEY=fixture APT_SIGNING_KEY_PASSPHRASE='p a%s' bash -euc '
+    source "$1"
+    umask 022
+    apt_repository_setup_signing
+    file=$GPG_PASSPHRASE_FILE
+    test "$(stat -c %a "$file")" = 600
+    printf "%s" "$APT_SIGNING_KEY_PASSPHRASE" | cmp - "$file"
+    test "$(umask)" = 0022
+    apt_repository_cleanup_signing
+    test ! -e "$file"
+  ' _ "$SCRIPT"
+  [ "$status" -eq 0 ]
 }

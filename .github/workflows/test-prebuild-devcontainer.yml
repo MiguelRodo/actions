@@ -30,6 +30,21 @@ jobs:
           }
           JSON
 
+      - name: Configure registry reads for the local HTTP service
+        run: |
+          if ! command -v skopeo >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y skopeo
+          fi
+          mkdir -p ~/.config/containers
+          cat > ~/.config/containers/registries.conf <<'EOF'
+          [[registry]]
+          location = "localhost:5000"
+          insecure = true
+          EOF
+          docker tag registry:2 localhost:5000/test-repo-main:seed
+          docker push localhost:5000/test-repo-main:seed
+
       - name: Run prebuild-devcontainer action
         uses: ./prebuild-devcontainer
         with:
