@@ -82,6 +82,13 @@ apt_repository_check_signing "$APT_REPO_DIR"
     pip install git-filter-repo --quiet
   fi
 
+  # filter-repo resets the working tree. Persist the verified ledger in the
+  # private clone first. Only the final leased push changes the distribution.
+  git add -f -- archive.json ARCHIVE.md
+  if ! git diff --cached --quiet; then
+    git commit -m "Record verified Debian release assets before pruning"
+  fi
+
   git filter-repo \
     --invert-paths \
     --paths-from-file "$PATHS_TO_REMOVE_FILE" \

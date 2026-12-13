@@ -3,6 +3,7 @@
 set -euo pipefail
 
 plan="${1:?Usage: apt-verify-archive.sh PATHS_FILE}"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 declare -A repositories=()
 while IFS= read -r entry; do
   [[ -n "$entry" ]] || continue
@@ -32,9 +33,9 @@ fail() {
 while IFS= read -r path; do
   [[ "$path" =~ ^pool/([a-zA-Z0-9_.+-]+/)*[a-zA-Z0-9_.+:%~-]+\.deb$ && -f "$path" && ! -L "$path" ]] ||
     fail "expected a regular Debian package under pool/"
-  package=$(dpkg-deb -f "$path" Package)
-  version=$(dpkg-deb -f "$path" Version)
-  arch=$(dpkg-deb -f "$path" Architecture)
+  package=$(dpkg-deb -f "$path" Package) || fail "could not read Package"
+  version=$(dpkg-deb -f "$path" Version) || fail "could not read Version"
+  arch=$(dpkg-deb -f "$path" Architecture) || fail "could not read Architecture"
   repo="${repositories[$package]:-}"
   [[ -n "$repo" ]] || fail "no archive_repositories entry for $package"
   [[ "$version" =~ ^([0-9]+:)?([0-9]+\.[0-9]+\.[0-9]+)(-[0-9][0-9A-Za-z.+~]*)?$ ]] ||
@@ -63,5 +64,7 @@ while IFS= read -r path; do
     sha256sum) || fail "could not download the release asset"
   local_hash=$(sha256sum < "$path")
   [[ "$archived" == "$local_hash" ]] || fail "release asset SHA-256 mismatch"
+  python3 "$script_dir/record-apt-package.py" . "$path" "$package" "$version" "$arch" "$repo" "$tag" verified ||
+    fail "could not record verified package"
   echo "Verified $path (SHA-256 ${local_hash%% *})"
 done < "$plan"

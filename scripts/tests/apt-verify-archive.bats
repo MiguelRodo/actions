@@ -88,3 +88,29 @@ MOCK
     [ "$status" -ne 0 ]
   done
 }
+
+@test "the ledger survives simulated cleanup and verifies a restored asset" {
+  "$VERIFY" plan
+  cp archive.json original
+  "$VERIFY" plan
+  cmp original archive.json
+  rm "$DEB"
+  jq -e '.records | length == 1 and .[0].status == "verified" and
+    .[0].version == "1:2.3.4-1" and .[0].architecture == "arm64" and
+    .[0].asset_url == "https://github.com/org/upstream/releases/download/v2.3.4/demo_2.3.4_arm64.deb"' archive.json
+  grep -Fq "$(jq -r '.records[0].sha256' archive.json)" ARCHIVE.md
+  gh api -H 'Accept: application/octet-stream' repos/org/upstream/releases/assets/42 > restored.deb
+  printf '%s  restored.deb\n' "$(jq -r '.records[0].sha256' archive.json)" | sha256sum -c -
+}
+
+@test "unreadable packages and corrupt archives identify the failing path and stop pruning" {
+  echo invalid >archive.json
+  run "$VERIFY" plan
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"retaining $DEB"* ]]
+  [ "$(cat archive.json)" = invalid ]
+  echo invalid >"$DEB"
+  run "$VERIFY" plan
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"retaining $DEB"* ]]
+}

@@ -14,6 +14,7 @@ setup() {
   cat > "$FAKE_BIN/dpkg-deb" <<'EOF'
 #!/usr/bin/env bash
 case "$3" in
+  Version) echo 1.2.3 ;;
   Package) printf 'demo\n' ;;
   Architecture) printf 'amd64\n' ;;
   *) exit 1 ;;
@@ -48,6 +49,7 @@ case "$1" in
       touch "$destination/dists/stable/$SIGNED_METADATA"
     fi
     ;;
+  rev-parse) printf '%040d\n' 1 ;;
   config|add|commit)
     ;;
   diff)
@@ -75,6 +77,7 @@ run_publisher() {
     GITHUB_TOKEN_INPUT="github-token" \
     APT_SIGNING_KEY="" \
     APT_SIGNING_KEY_PASSPHRASE="" \
+    GITHUB_REPOSITORY=org/demo \
     TAG="v1.2.3" \
     GITHUB_SERVER_URL="https://github.com" \
     RUNNER_TEMP="$BATS_TEST_TMPDIR" \
@@ -114,6 +117,8 @@ run_publisher() {
   [ -f "$TEST_SNAPSHOT/dists/stable/main/binary-amd64/Packages" ]
   [ -f "$TEST_SNAPSHOT/dists/stable/main/binary-amd64/Packages.gz" ]
   [ -f "$TEST_SNAPSHOT/dists/stable/Release" ]
+  jq -e '.records[0] | .repository == "org/demo" and .status == "unverified" and .size == 9 and (.source_commit | length == 40)' "$TEST_SNAPSHOT/archive.json"
+  [ -s "$TEST_SNAPSHOT/ARCHIVE.md" ]
   [ ! -e "$TEST_SNAPSHOT/dists/stable/InRelease" ]
   grep -q '^commit -m Publish Debian packages for v1.2.3$' "$FAKE_GIT_LOG"
   grep -q '^push origin HEAD:main$' "$FAKE_GIT_LOG"
@@ -163,4 +168,15 @@ run_publisher() {
     [[ "$output" == *"refusing to publish unsigned metadata"* ]]
     ! grep -q '^push ' "$FAKE_GIT_LOG"
   done
+}
+
+@test "different bytes for an existing pool path cannot replace a release" {
+  cd "$TEST_ROOT"
+  mkdir -p dist/{a,b}
+  echo first > dist/a/demo_1.2.3_amd64.deb
+  echo second > dist/b/demo_1.2.3_amd64.deb
+  run_publisher
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"refusing to replace"* ]]
+  ! grep -q '^push ' "$FAKE_GIT_LOG"
 }

@@ -210,3 +210,11 @@ This action adds release workflow capabilities around GoReleaser:
 - **APT repository management:** publishes `.deb` artifacts to a full apt repository layout and can sign metadata (`Release`, `InRelease`, `Release.gpg`) with GPG.
 
 Use GoReleaser config (`.goreleaser.yml`) for native publishers such as GitHub Releases, Homebrew, and Scoop.
+
+## Debian publication history
+
+When APT publishing is enabled, the shared publisher requires Python 3.11+.
+It appends the versioned asset URL, package metadata, SHA-256 and source commit
+to `archive.json` and renders `ARCHIVE.md` in the APT repository. It refuses to
+overwrite a pool file with different bytes. The [prune action](../apt-repo-prune/)
+independently checks the upstream asset before removing a package from APT.

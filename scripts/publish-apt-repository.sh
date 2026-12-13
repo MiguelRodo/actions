@@ -83,6 +83,10 @@ publish_deb() {
   dest_dir="$APT_REPO_DIR/pool/main/$bucket"
   dest_file="$dest_dir/$(basename "$source_deb")"
   mkdir -p "$dest_dir"
+  if [[ -L "$dest_file" ]] || { [[ -e "$dest_file" ]] && ! cmp -s "$source_deb" "$dest_file"; }; then
+    echo "Error: refusing to replace different bytes at $dest_file" >&2
+    exit 1
+  fi
 
   if [ "$copy_mode" = "move" ]; then
     if [ "$source_deb" != "$dest_file" ]; then
@@ -90,6 +94,10 @@ publish_deb() {
     fi
   else
     cp -f "$source_deb" "$dest_file"
+    local version
+    version=$(dpkg-deb -f "$source_deb" Version)
+    python3 "$SCRIPT_DIR/record-apt-package.py" "$APT_REPO_DIR" "${dest_file#"$APT_REPO_DIR/"}" \
+      "$package_name" "$version" "$package_arch" "${APT_SOURCE_REPOSITORY:-$GITHUB_REPOSITORY}" "$TAG" unverified "$source_commit"
   fi
 }
 
@@ -98,6 +106,11 @@ for EXISTING_DEB_FILE in "${EXISTING_DEB_FILES[@]}"; do
   publish_deb "$EXISTING_DEB_FILE" "move"
 done
 
+if [[ -n "${APT_SOURCE_REPOSITORY:-}" ]]; then
+  source_commit="${APT_SOURCE_COMMIT:-}"
+else
+  source_commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+fi
 for DEB_FILE in "${DEB_FILES[@]}"; do
   publish_deb "$DEB_FILE" "copy"
 done
