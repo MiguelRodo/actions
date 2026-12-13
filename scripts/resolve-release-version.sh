@@ -15,7 +15,13 @@ if [ -n "$VERSION_INPUT" ] && [ -n "$BUMP_INPUT" ]; then
   exit 1
 fi
 
-if [ -n "$BUMP_INPUT" ]; then
+HEAD_TAG="$(git tag --points-at HEAD 2>/dev/null | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
+
+if [ -n "$BUMP_INPUT" ] && [ -n "$HEAD_TAG" ]; then
+  # Re-running a partly failed release must finish that release, not bump again.
+  echo "HEAD already carries $HEAD_TAG; reusing it instead of applying '$BUMP_INPUT'." >&2
+  VERSION="${HEAD_TAG#v}"
+elif [ -n "$BUMP_INPUT" ]; then
   PREV_TAG="$(git tag --sort=version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | tail -1 || true)"
   CURRENT="${PREV_TAG#v}"
   CURRENT="${CURRENT:-$FALLBACK_CURRENT}"

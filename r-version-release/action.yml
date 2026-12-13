@@ -8,7 +8,9 @@ branding:
 
 inputs:
   github_token:
-    description: "GitHub token for pushing tags and publishing releases."
+    description: >
+      GitHub token used to publish the GitHub Release. Commits and tags are
+      pushed with the credentials persisted by actions/checkout, not this token.
     required: true
   version:
     description: "Exact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to use bump_type."
@@ -51,10 +53,18 @@ runs:
           echo "Error: No DESCRIPTION file found in the root directory. This action must be run in an R package repository." >&2
           exit 1
         fi
-        CURRENT="$(grep -E '^Version:' DESCRIPTION | awk '{print $2}' | tr -d '[:space:]' || true)"
-        VERSION="$(bash "$GITHUB_ACTION_PATH/../scripts/resolve-release-version.sh" "$RAW_VERSION" "$RAW_BUMP" "$CURRENT" false)"
-        echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-        echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+        # X.Y.Z part only, so an R dev version such as 0.4.0.9000 can be bumped.
+        CURRENT="$(sed -n 's/^Version:[[:space:]]*\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' DESCRIPTION | head -n 1)"
+        FROM_TAG=false
+        if [ "${GITHUB_EVENT_NAME}" != "workflow_dispatch" ] && [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+          FROM_TAG=true
+        fi
+        VERSION="$(bash "$GITHUB_ACTION_PATH/../scripts/resolve-release-version.sh" "$RAW_VERSION" "$RAW_BUMP" "$CURRENT" "$FROM_TAG")"
+        {
+          echo "version=$VERSION"
+          echo "tag=v$VERSION"
+          echo "from_tag=$FROM_TAG"
+        } >> "$GITHUB_OUTPUT"
         echo "Resolved version: $VERSION"
 
     - name: Check version progression
@@ -68,23 +78,19 @@ runs:
       shell: bash
       env:
         NEW_VERSION: ${{ steps.get_version.outputs.version }}
+        FROM_TAG: ${{ steps.get_version.outputs.from_tag }}
       run: |
+        if [ "$FROM_TAG" = "true" ]; then
+          CURRENT="$(sed -n 's/^Version:[[:space:]]*//p' DESCRIPTION | head -n 1 | tr -d '[:space:]')"
+          if [ "$CURRENT" != "$NEW_VERSION" ]; then
+            echo "Error: DESCRIPTION has Version '$CURRENT' but the pushed tag needs '$NEW_VERSION'." >&2
+            echo "  Commit the version change before pushing the tag, or run the workflow manually." >&2
+            exit 1
+          fi
+        fi
         TARBALL="$(bash "$GITHUB_ACTION_PATH/../scripts/update-r-description-version.sh" "$NEW_VERSION" DESCRIPTION)"
         echo "tarball=$TARBALL" >> "$GITHUB_ENV"
         echo "R version updated to ${NEW_VERSION}"
-
-    - name: Commit version changes
-      shell: bash
-      env:
-        NEW_VERSION: ${{ steps.get_version.outputs.version }}
-      run: |
-        if git diff --quiet DESCRIPTION; then
-          echo "No version file changes to commit."
-        else
-          git add DESCRIPTION
-          git commit -m "chore: bump R package version to ${NEW_VERSION}"
-          git push
-        fi
 
     - name: Set up R
       uses: r-lib/actions/setup-r@465b7d8e732ca3921382b1674c59bada9cbf3399 # v2
@@ -103,18 +109,39 @@ runs:
           exit 1
         fi
 
+    - name: Commit version changes
+      if: steps.get_version.outputs.from_tag != 'true'
+      shell: bash
+      env:
+        NEW_VERSION: ${{ steps.get_version.outputs.version }}
+      run: |
+        if git diff --quiet DESCRIPTION; then
+          echo "No version file changes to commit."
+        else
+          git add DESCRIPTION
+          git commit -m "chore: bump R package version to ${NEW_VERSION}"
+          git push
+        fi
+
     - name: Create or verify base tag
       shell: bash
       env:
         TAG: ${{ steps.get_version.outputs.tag }}
       run: bash "$GITHUB_ACTION_PATH/../scripts/ensure-release-tag.sh" "$TAG"
 
+    - name: Check whether this is the newest release
+      id: newest
+      shell: bash
+      env:
+        TAG: ${{ steps.get_version.outputs.tag }}
+      run: bash "$GITHUB_ACTION_PATH/../scripts/update-floating-release-tags.sh" --check "$TAG" >> "$GITHUB_OUTPUT"
+
     - name: Create GitHub Release
       uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
       with:
         tag_name: ${{ steps.get_version.outputs.tag }}
         generate_release_notes: true
-        make_latest: true
+        make_latest: ${{ steps.newest.outputs.latest }}
         files: ${{ env.tarball }}
         token: ${{ inputs.github_token }}
 

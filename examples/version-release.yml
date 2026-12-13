@@ -1,13 +1,14 @@
 # .github/workflows/version-release.yml
 #
-# Bumps the package version, creates a versioned git tag with floating
-# major/minor aliases, and publishes a GitHub Release.
+# Sets the package version, creates a versioned git tag, publishes a GitHub
+# Release and moves the floating vX.Y, vX and latest tags when it is newest.
 #
 # Supports Python (pyproject.toml) and R (DESCRIPTION) packages.
 # Files not present in the repository root are silently skipped.
 #
 # Trigger options:
 #   - Push a semver tag (e.g. `git tag v1.2.3 && git push origin v1.2.3`).
+#     pyproject.toml and DESCRIPTION must already contain that version.
 #   - Run manually via the Actions UI and enter an exact version or choose a bump component.
 #
 # Copy this file into your repository's .github/workflows/ directory.
@@ -58,7 +59,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0   # required to read all tags for bump mode
+          fetch-depth: 0   # required: the progression guard and floating tags read all tags
 
       - name: Version and Release
         id: release

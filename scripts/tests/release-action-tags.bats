@@ -72,3 +72,51 @@ remote_tag_commit() {
   [ "$(grep -n 'Create GitHub Release' "$r" | tail -1 | cut -d: -f1)" -lt "$(grep -n 'Update floating major, minor and latest tags' "$r" | cut -d: -f1)" ]
   [ "$(grep -n 'Create GitHub Release' "$generic" | tail -1 | cut -d: -f1)" -lt "$(grep -n 'Update floating major, minor and latest tags' "$generic" | cut -d: -f1)" ]
 }
+
+@test "a backport moves only the aliases it is newest for" {
+  git tag -a v2.0.0 -m v2.0.0 "$OLD_SHA"
+  git tag -a v2.0 -m v2.0 "$OLD_SHA"
+  git tag -a v2 -m v2 "$OLD_SHA"
+  git tag -fa latest -m latest "$OLD_SHA"
+  git push --quiet --force origin v2.0.0 v2.0 v2 latest
+
+  run bash "$PROMOTE_TAGS" --check v1.0.1
+  [ "$status" -eq 0 ]
+  [ "$output" = "latest=false" ]
+
+  git tag -a v1.0.1 -m v1.0.1
+  run bash "$PROMOTE_TAGS" v1.0.1
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Leaving latest unchanged"* ]]
+  [ "$(remote_tag_commit v1.0)" = "$NEW_SHA" ]
+  [ "$(remote_tag_commit v1)" = "$NEW_SHA" ]
+  [ "$(remote_tag_commit latest)" = "$OLD_SHA" ]
+  [ "$(remote_tag_commit v2)" = "$OLD_SHA" ]
+}
+
+@test "a release older than its minor and major lines moves no alias" {
+  git tag -a v1.1.0 -m v1.1.0 "$OLD_SHA"
+  git push --quiet origin v1.1.0
+
+  git tag -a v1.0.1 -m v1.0.1
+  run bash "$PROMOTE_TAGS" v1.0.1
+  [ "$status" -eq 0 ]
+  [ "$(remote_tag_commit v1.0)" = "$NEW_SHA" ]
+  [ "$(remote_tag_commit v1)" = "$OLD_SHA" ]
+  [ "$(remote_tag_commit latest)" = "$OLD_SHA" ]
+
+  run bash "$PROMOTE_TAGS" --check v1.0.1
+  [ "$output" = "latest=false" ]
+  run bash "$PROMOTE_TAGS" --check v1.10.0
+  [ "$output" = "latest=true" ]
+}
+
+@test "release actions mark the GitHub Release latest only for the newest tag" {
+  for action in version-release r-version-release rust-version-release; do
+    file="$ROOT_DIR/$action/action.yml"
+    grep -F 'update-floating-release-tags.sh" --check "$TAG" >> "$GITHUB_OUTPUT"' "$file"
+    grep -F 'make_latest: ${{ steps.newest.outputs.latest }}' "$file"
+    run grep -F 'make_latest: true' "$file"
+    [ "$status" -ne 0 ]
+  done
+}

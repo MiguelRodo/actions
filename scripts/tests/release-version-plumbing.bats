@@ -34,6 +34,8 @@ setup() {
   [ "$output" = "3.4.6" ]
 
   git tag v5.1.7
+  echo next >> file.txt
+  git commit --quiet -am next
   run bash "$RESOLVE" "" minor "3.4.5" false
   [ "$status" -eq 0 ]
   [ "$output" = "5.2.0" ]
@@ -78,4 +80,37 @@ setup() {
     grep -F 'scripts/resolve-release-version.sh' "$file"
     grep -F 'scripts/check-release-progression.sh' "$file"
   done
+}
+
+@test "release version resolver reuses a release tag already on HEAD" {
+  git tag v1.2.3
+  run bash "$RESOLVE" "" minor "0.0.0" false
+  [ "$status" -eq 0 ]
+  [ "${lines[-1]}" = "1.2.3" ]
+  [[ "$output" == *"reusing it"* ]]
+
+  echo next >> file.txt
+  git commit --quiet -am next
+  run bash "$RESOLVE" "" minor "0.0.0" false
+  [ "$status" -eq 0 ]
+  [ "$output" = "1.3.0" ]
+}
+
+@test "release progression guard fails when origin has tags the checkout lacks" {
+  git init --quiet --bare "$BATS_TEST_TMPDIR/remote.git"
+  git remote add origin "$BATS_TEST_TMPDIR/remote.git"
+  git tag v1.2.3
+  git push --quiet origin v1.2.3
+  git tag -d v1.2.3 >/dev/null
+
+  run bash "$PROGRESSION" 1.2.4 false
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"fetch-depth: 0"* ]]
+
+  run bash "$PROGRESSION" 9.9.9 true
+  [ "$status" -eq 1 ]
+
+  # The only remote tag being the one released (tag-push run) is fine.
+  run bash "$PROGRESSION" 1.2.3 false
+  [ "$status" -eq 0 ]
 }

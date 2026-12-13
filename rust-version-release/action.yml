@@ -120,11 +120,19 @@ runs:
         TAG: ${{ steps.get_version.outputs.tag }}
       run: bash "$GITHUB_ACTION_PATH/../scripts/ensure-release-tag.sh" "$TAG"
 
+    - name: Check whether this is the newest release
+      id: newest
+      shell: bash
+      env:
+        TAG: ${{ steps.get_version.outputs.tag }}
+      run: bash "$GITHUB_ACTION_PATH/../scripts/update-floating-release-tags.sh" --check "$TAG" >> "$GITHUB_OUTPUT"
+
     - name: Publish GitHub Release
       uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
       with:
         tag_name: ${{ steps.get_version.outputs.tag }}
         files: dist/*
+        make_latest: ${{ steps.newest.outputs.latest }}
       env:
         GITHUB_TOKEN: ${{ inputs.github_token }}
 
