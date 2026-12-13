@@ -22,7 +22,7 @@ Reusable composite GitHub Actions for common CI/CD, release, repository and deve
 Reference an action directly from a workflow:
 
 ```yaml
-uses: MiguelRodo/actions/<action-folder-name>@8ede6058c59d4df85f54b1be74bceba971a734d2 # v4 implementation
+uses: MiguelRodo/actions/<action-folder-name>@c84c08fd2f70b83f1785ff2be43bee4e4627da9f # v4.0.0
 ```
 
 Use a specific `vX.Y.Z` tag when you want an exact release, or pin a full commit SHA for the strongest supply-chain reproducibility.
