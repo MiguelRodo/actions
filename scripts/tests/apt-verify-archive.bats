@@ -131,3 +131,12 @@ MOCK
   [ "$status" -ne 0 ]
   [[ "$output" == *"Conflicting APT publication"* ]]
 }
+
+@test "a reused filename cannot conceal different bytes from an earlier revision" {
+  "$VERIFY" plan
+  jq '.records[0].version = "1:2.3.4-2" | .records[0].sha256 = ("0"*64)' archive.json >old
+  mv old archive.json
+  run "$VERIFY" plan
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"Conflicting APT publication for filename"* ]]
+}

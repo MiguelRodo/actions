@@ -33,6 +33,8 @@ def record(root, path, package, version, arch, repo, tag, status, commit=None):
     records = data['records']
     latest = None
     for old in records:
+        if old['filename'] == path.name and old['apt_evidence'] and old['sha256'] != digest:
+            sys.exit(f'Conflicting APT publication for filename {path.name}')
         if (old['package'], old['version'], old['architecture']) != (package, version, arch):
             continue
         if old['sha256'] != digest and old['apt_evidence']:
