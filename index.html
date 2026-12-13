@@ -187,7 +187,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#available-actions" id="toc-available-actions" class="nav-link active" data-scroll-target="#available-actions">Available Actions</a></li>
   <li><a href="#usage" id="toc-usage" class="nav-link" data-scroll-target="#usage">Usage</a></li>
-  <li><a href="#preparing-for-v4" id="toc-preparing-for-v4" class="nav-link" data-scroll-target="#preparing-for-v4">Preparing for v4</a></li>
+  <li><a href="#migrating-to-v4" id="toc-migrating-to-v4" class="nav-link" data-scroll-target="#migrating-to-v4">Migrating to v4</a></li>
   <li><a href="#distributing-command-line-tools" id="toc-distributing-command-line-tools" class="nav-link" data-scroll-target="#distributing-command-line-tools">Distributing command-line tools</a></li>
   <li><a href="#migrating-from-v2-to-v3" id="toc-migrating-from-v2-to-v3" class="nav-link" data-scroll-target="#migrating-from-v2-to-v3">Migrating from v2 to v3</a></li>
   <li><a href="#releasing" id="toc-releasing" class="nav-link" data-scroll-target="#releasing">Releasing</a></li>
@@ -264,11 +264,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="usage" class="level2">
 <h2 class="anchored" data-anchor-id="usage">Usage</h2>
 <p>Reference any action directly in a workflow — no cloning required:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/&lt;action-folder-name&gt;@v3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/&lt;action-folder-name&gt;@8ede6058c59d4df85f54b1be74bceba971a734d2</span><span class="co"> # v4 implementation</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
-<section id="preparing-for-v4" class="level2">
-<h2 class="anchored" data-anchor-id="preparing-for-v4">Preparing for v4</h2>
-<p>The v4 changes below are pending release. Existing v3 pins keep their current behaviour. Check <a href="https://github.com/MiguelRodo/actions/releases">published releases</a> before upgrading and replace example refs with the full reviewed release commit.</p>
+<section id="migrating-to-v4" class="level2">
+<h2 class="anchored" data-anchor-id="migrating-to-v4">Migrating to v4</h2>
+<p>Existing v3 pins retain their current behaviour. Review the breaking changes below before upgrading. Resolve the <a href="https://github.com/MiguelRodo/actions/releases/tag/v4.0.0">release tag</a> to a commit with <code>gh api repos/MiguelRodo/actions/commits/v4.0.0 --jq .sha</code> and pin that full SHA in each caller.</p>
 <ul>
 <li>Remove calls to <code>setup-project-infrastructure</code> before moving to v4.</li>
 <li>Set <code>archive_repositories</code> in every APT prune workflow, including workflows with nothing to remove. Keep the signing key and protect pinned versions with <code>keep</code>. Review the <a href="./apt-repo-prune.html">APT upgrade guide</a> before the first cleanup.</li>
