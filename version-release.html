@@ -81,7 +81,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-96e7cdb913fa55cb0816f9e453587b79.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -186,16 +186,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
    
   <ul>
   <li><a href="#quick-start" id="toc-quick-start" class="nav-link active" data-scroll-target="#quick-start">Quick Start</a></li>
-  <li><a href="#permissions" id="toc-permissions" class="nav-link" data-scroll-target="#permissions">Permissions</a></li>
+  <li><a href="#permissions" id="toc-permissions" class="nav-link" data-scroll-target="#permissions">Permissions</a>
+  <ul class="collapse">
+  <li><a href="#recovering-a-partial-release" id="toc-recovering-a-partial-release" class="nav-link" data-scroll-target="#recovering-a-partial-release">Recovering a partial release</a></li>
+  </ul></li>
   <li><a href="#inputs" id="toc-inputs" class="nav-link" data-scroll-target="#inputs">Inputs</a></li>
   <li><a href="#outputs" id="toc-outputs" class="nav-link" data-scroll-target="#outputs">Outputs</a></li>
   <li><a href="#how-it-works" id="toc-how-it-works" class="nav-link" data-scroll-target="#how-it-works">How it works</a>
   <ul class="collapse">
   <li><a href="#trigger-tag-push-v" id="toc-trigger-tag-push-v" class="nav-link" data-scroll-target="#trigger-tag-push-v">Trigger: tag push (<code>v*</code>)</a></li>
   <li><a href="#trigger-workflow_dispatch" id="toc-trigger-workflow_dispatch" class="nav-link" data-scroll-target="#trigger-workflow_dispatch">Trigger: <code>workflow_dispatch</code></a></li>
-  <li><a href="#python-package-pyproject.toml" id="toc-python-package-pyproject.toml" class="nav-link" data-scroll-target="#python-package-pyproject.toml">Python package (<code>pyproject.toml</code>)</a></li>
-  <li><a href="#r-package-description" id="toc-r-package-description" class="nav-link" data-scroll-target="#r-package-description">R package (<code>DESCRIPTION</code>)</a></li>
-  <li><a href="#version-precedence-per-package" id="toc-version-precedence-per-package" class="nav-link" data-scroll-target="#version-precedence-per-package">Version precedence (per package)</a></li>
+  <li><a href="#version-precedence-per-package-manual-runs" id="toc-version-precedence-per-package-manual-runs" class="nav-link" data-scroll-target="#version-precedence-per-package-manual-runs">Version precedence (per package, manual runs)</a></li>
+  <li><a href="#floating-tags" id="toc-floating-tags" class="nav-link" data-scroll-target="#floating-tags">Floating tags</a></li>
   </ul></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/MiguelRodo/actions/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
@@ -226,11 +228,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <!-- This page is generated from version-release/README.md. -->
 <p>A composite GitHub Action that:</p>
 <ol type="1">
-<li>Determines the next version (from a tag push, an explicit <code>version</code> input, or a <code>bump_type</code>).</li>
-<li>Automatically bumps the version in <strong>Python</strong> (<code>pyproject.toml</code>) and/or <strong>R</strong> (<code>DESCRIPTION</code>) packages — only when those files are present in the repository root.</li>
-<li>Commits any version-file changes back to the repository.</li>
-<li>Creates (or verifies) a versioned git tag (<code>vX.Y.Z</code>) and updates floating major (<code>vX</code>) and minor (<code>vX.Y</code>) tags.</li>
+<li>Determines the release version (from a tag push, an explicit <code>version</code> input, or a <code>bump_type</code>).</li>
+<li>On manual runs, sets the version in <strong>Python</strong> (<code>pyproject.toml</code>) and/or <strong>R</strong> (<code>DESCRIPTION</code>) packages to the release version and commits the change. On tag pushes it only checks that those files already match the tag. Files absent from the repository root are skipped.</li>
+<li>Creates (or verifies) a versioned git tag (<code>vX.Y.Z</code>).</li>
 <li>Publishes a GitHub Release with auto-generated release notes.</li>
+<li>Updates the floating minor (<code>vX.Y</code>), major (<code>vX</code>) and <code>latest</code> tags (see <a href="#floating-tags">Floating tags</a>).</li>
 </ol>
 <section id="quick-start" class="level2">
 <h2 class="anchored" data-anchor-id="quick-start">Quick Start</h2>
@@ -257,14 +259,25 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">permissions</span><span class="kw">:</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">contents</span><span class="kw">:</span><span class="at"> write</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Serialize releases from all refs in this repository.</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">concurrency</span><span class="kw">:</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">group</span><span class="kw">:</span><span class="at"> publish-release</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">queue</span><span class="kw">:</span><span class="at"> max</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">permissions</span><span class="kw">:</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">contents</span><span class="kw">:</span><span class="at"> write</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Check out with <code>fetch-depth: 0</code>. The action rejects shallow checkouts even on a first release. It also fails if <code>origin</code> has release tags that the checkout lacks.</p>
+<p>Commits and tags are pushed with the credentials that <code>actions/checkout</code> persists, so keep its default <code>persist-credentials: true</code>. The <code>github_token</code> input is only used to create the GitHub Release; passing a PAT there does not let pushes bypass branch protection. To push with another identity, give that token to <code>actions/checkout</code>.</p>
 <blockquote class="blockquote">
 <p><strong>Version pinning:</strong> For stricter supply-chain security, pin to a specific commit SHA instead of a floating tag:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/version-release@&lt;full-commit-sha&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </blockquote>
+<section id="recovering-a-partial-release" class="level3">
+<h3 class="anchored" data-anchor-id="recovering-a-partial-release">Recovering a partial release</h3>
+<p>A rerun checks out the original workflow commit. If the action pushed a separate version bump commit and its tag before publication failed, a rerun may miss that tag. Start a fresh manual run on the branch at the tagged commit and set <code>version</code> to the exact release version, leaving <code>bump_type</code> empty. If the branch has advanced, verify which commit the tag points to before retrying.</p>
 <!-- action-inputs:start -->
 <!-- Generated from version-release/action.yml by scripts/generate-action-docs.py. Do not edit this block manually. -->
+</section>
 </section>
 <section id="inputs" class="level2">
 <h2 class="anchored" data-anchor-id="inputs">Inputs</h2>
@@ -286,7 +299,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td><code>github_token</code></td>
-<td>GitHub token for pushing tags and creating releases.</td>
+<td>GitHub token used to create the GitHub Release. Commits and tags are pushed with the credentials persisted by actions/checkout, not this token.</td>
 <td style="text-align: center;">Yes</td>
 <td>—</td>
 </tr>
@@ -310,7 +323,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td><code>r_version</code></td>
-<td>Optional exact R version in X.Y.Z form; overrides version.</td>
+<td>Optional exact R version in X.Y.Z or X.Y.Z.W form; overrides version.</td>
 <td style="text-align: center;">No</td>
 <td><code>""</code></td>
 </tr>
@@ -352,27 +365,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="how-it-works">How it works</h2>
 <section id="trigger-tag-push-v" class="level3">
 <h3 class="anchored" data-anchor-id="trigger-tag-push-v">Trigger: tag push (<code>v*</code>)</h3>
-<p>The version is taken directly from the pushed tag (e.g.&nbsp;<code>v1.2.3</code> → <code>1.2.3</code>). The <code>version</code> and <code>bump_type</code> inputs are ignored.</p>
+<p>The version is taken directly from the pushed tag (e.g.&nbsp;<code>v1.2.3</code> → <code>1.2.3</code>). The <code>version</code> and <code>bump_type</code> inputs are ignored. Nothing is committed: <code>pyproject.toml</code> and <code>DESCRIPTION</code>, when present, must already contain the tag version, otherwise the run fails before tagging or releasing.</p>
 </section>
 <section id="trigger-workflow_dispatch" class="level3">
 <h3 class="anchored" data-anchor-id="trigger-workflow_dispatch">Trigger: <code>workflow_dispatch</code></h3>
 <p>Exactly one of the following must be supplied:</p>
 <ul>
-<li><strong><code>version</code></strong> — use an explicit version for all packages (e.g.&nbsp;<code>1.2.3</code>).</li>
-<li><strong><code>bump_type</code></strong> — derive the new version by bumping the most recent semver git tag.</li>
+<li><strong><code>version</code></strong> — use an explicit version (e.g.&nbsp;<code>1.2.3</code>).</li>
+<li><strong><code>bump_type</code></strong> — derive the new version by bumping the most recent semver git tag. If the checked-out commit already carries a <code>vX.Y.Z</code> tag, that version is reused instead of bumping again.</li>
 </ul>
-<p>The <code>python_version</code> and <code>r_version</code> inputs always override the global <code>version</code> for their respective packages.</p>
+<p>The resolved release version is written to <code>pyproject.toml</code> and <code>DESCRIPTION</code>. The <code>python_version</code> (X.Y.Z) and <code>r_version</code> (X.Y.Z or X.Y.Z.W) inputs override it for their respective packages.</p>
 </section>
-<section id="python-package-pyproject.toml" class="level3">
-<h3 class="anchored" data-anchor-id="python-package-pyproject.toml">Python package (<code>pyproject.toml</code>)</h3>
-<p>If <code>pyproject.toml</code> is present in the repository root, the action reads the current <code>version = "X.Y.Z"</code> field and updates it to the resolved Python version. If the file is absent the step is silently skipped.</p>
-</section>
-<section id="r-package-description" class="level3">
-<h3 class="anchored" data-anchor-id="r-package-description">R package (<code>DESCRIPTION</code>)</h3>
-<p>If <code>DESCRIPTION</code> is present in the repository root, the action reads the current <code>Version: X.Y.Z</code> field and updates it to the resolved R version. If the file is absent the step is silently skipped.</p>
-</section>
-<section id="version-precedence-per-package" class="level3">
-<h3 class="anchored" data-anchor-id="version-precedence-per-package">Version precedence (per package)</h3>
+<section id="version-precedence-per-package-manual-runs" class="level3">
+<h3 class="anchored" data-anchor-id="version-precedence-per-package-manual-runs">Version precedence (per package, manual runs)</h3>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -387,18 +392,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="even">
 <td>2</td>
-<td>Global <code>version</code> input</td>
-</tr>
-<tr class="odd">
-<td>3</td>
-<td>Bump the current file version using <code>bump_type</code></td>
-</tr>
-<tr class="even">
-<td>4</td>
-<td>Use the tag pushed (tag-push trigger)</td>
+<td>The release version (from <code>version</code> or <code>bump_type</code>)</td>
 </tr>
 </tbody>
 </table>
+</section>
+<section id="floating-tags" class="level3">
+<h3 class="anchored" data-anchor-id="floating-tags">Floating tags</h3>
+<p><code>vX.Y</code>, <code>vX</code> and <code>latest</code> move to the new release only when it is the highest <code>vX.Y.Z</code> tag in that minor line, that major line and overall respectively. The GitHub Release is marked as latest under the same rule. A forced backport such as <code>v1.4.1</code> after <code>v2.0.0</code> therefore moves <code>v1.4</code> (and <code>v1</code> if it is the newest 1.x release) but leaves <code>latest</code> on <code>v2.0.0</code>.</p>
 
 
 </section>
