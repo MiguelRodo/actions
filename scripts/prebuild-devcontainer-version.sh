@@ -29,17 +29,35 @@ if [[ "$IMAGE_NAME" == ghcr.io/* ]]; then
   PACKAGE="${REST#*/}"
   ENCODED_PACKAGE="${PACKAGE//\//%2F}"
 
-  VERSIONS=$(curl -sf \
-    -H "Authorization: Bearer ${TOKEN}" \
-    -H "Accept: application/vnd.github+json" \
-    "https://api.github.com/orgs/${OWNER}/packages/container/${ENCODED_PACKAGE}/versions?per_page=100" \
-    2>/dev/null || echo "[]")
-  if ! jq -e 'type == "array" and length > 0' <<<"$VERSIONS" >/dev/null 2>&1; then
-    VERSIONS=$(curl -sf \
+  BODY=$(mktemp)
+  trap 'rm -f "$BODY"' EXIT
+  # Print the HTTP status (000 when unreachable) and leave the response in $BODY.
+  fetch_versions() {
+    local code
+    code=$(curl -sS -o "$BODY" -w '%{http_code}' \
       -H "Authorization: Bearer ${TOKEN}" \
       -H "Accept: application/vnd.github+json" \
-      "https://api.github.com/user/packages/container/${ENCODED_PACKAGE}/versions?per_page=100" \
-      2>/dev/null || echo "[]")
+      "https://api.github.com/$1/packages/container/${ENCODED_PACKAGE}/versions?per_page=100" \
+      2>/dev/null) || true
+    printf '%s' "${code:-000}"
+  }
+
+  VERSIONS="[]"
+  ORG_CODE=$(fetch_versions "orgs/${OWNER}")
+  if [ "$ORG_CODE" = "200" ] && jq -e 'type == "array" and length > 0' "$BODY" >/dev/null 2>&1; then
+    VERSIONS=$(cat "$BODY")
+  else
+    USER_CODE=$(fetch_versions "user")
+    if [ "$USER_CODE" = "200" ] && jq -e 'type == "array"' "$BODY" >/dev/null 2>&1; then
+      VERSIONS=$(cat "$BODY")
+    elif [ "$ORG_CODE" = "200" ] || { [ "$ORG_CODE" = "404" ] && [ "$USER_CODE" = "404" ]; }; then
+      echo "Notice: no existing versions found for ${IMAGE_NAME}." >&2
+    else
+      # Guessing an empty history would restart bumps at v0.0.0 and move latest backwards.
+      echo "Error: could not read existing versions of ${IMAGE_NAME} (HTTP ${ORG_CODE} from the organization endpoint, ${USER_CODE} from the user endpoint)." >&2
+      echo "Grant the workflow 'packages: write' and retry." >&2
+      exit 1
+    fi
   fi
 
   ALL_TAGS=$(jq -r '.[].metadata.container.tags[]? // empty' <<<"$VERSIONS" 2>/dev/null || true)
@@ -155,5 +173,37 @@ else
   fi
 fi
 
+# Move an alias or latest only for a release tag that is not older than the
+# versions it would cover, so a forced hotfix cannot move them backwards.
+ALIAS_TAGS=""
+MOVE_LATEST=false
+RELEASE_GREP="^${TAG_PREFIX}v[0-9]+\\.[0-9]+\\.[0-9]+\$"
+if grep -qE "$RELEASE_GREP" <<<"$IMAGE_TAG"; then
+  EXISTING=$(printf '%s\n' "$ALL_TAGS" \
+    | grep -E "$RELEASE_GREP" \
+    | grep -vxF "$IMAGE_TAG" \
+    | sed "s/^${TAG_PREFIX}v//" || true)
+  # Succeed when NEW_VERSION is at least every existing version matching $1.
+  newest_in() {
+    local top
+    top=$(printf '%s\n' "$EXISTING" | grep -E "$1" | sort -V | tail -n 1 || true)
+    [ -z "$top" ] || [ "$(printf '%s\n%s\n' "$top" "$NEW_VERSION" | sort -V | tail -n 1)" = "$NEW_VERSION" ]
+  }
+  MAJOR="${NEW_VERSION%%.*}"
+  MINOR="${NEW_VERSION%.*}"
+  IFS=',' read -r MINOR_ALIAS MAJOR_ALIAS <<<"$("$SCRIPT_DIR/parse-semver-aliases.sh" "$IMAGE_TAG")"
+  KEPT=()
+  if newest_in "^${MINOR//./\\.}\\."; then KEPT+=("$MINOR_ALIAS"); fi
+  if newest_in "^${MAJOR}\\."; then KEPT+=("$MAJOR_ALIAS"); fi
+  if newest_in "."; then MOVE_LATEST=true; fi
+  ALIAS_TAGS=$(IFS=','; echo "${KEPT[*]}")
+  if [ "$MOVE_LATEST" != "true" ]; then
+    echo "Notice: a newer version than ${IMAGE_TAG} exists; leaving latest and newer aliases in place." >&2
+  fi
+else
+  echo "Notice: '${IMAGE_TAG}' is not a release tag; pushing it without aliases or latest." >&2
+fi
+
 jq -n --arg image_tag "$IMAGE_TAG" --arg cache_from "${IMAGE_NAME}:${CACHE_TAG}" \
-  '{image_tag: $image_tag, cache_from: $cache_from}'
+  --arg alias_tags "$ALIAS_TAGS" --argjson move_latest "$MOVE_LATEST" \
+  '{image_tag: $image_tag, cache_from: $cache_from, alias_tags: $alias_tags, move_latest: $move_latest}'

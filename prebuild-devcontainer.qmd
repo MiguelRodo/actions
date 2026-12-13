@@ -54,7 +54,7 @@ permissions:
 | Input | Description | Required | Default |
 | --- | --- | :---: | --- |
 | `github_token` | Token for logging into the container registry and pushing commits. | Yes | — |
-| `target_branch` | Branch to use for image naming and pushing. Overrides the triggering branch if provided. | No | `""` |
+| `target_branch` | Branch to use for image naming and pushing. Overrides the triggering branch or tag prefix if provided. | No | `""` |
 | `no_cache` | Disable Docker cache during build (true/false). | No | `false` |
 | `create_prebuild_json` | Generate, commit, and push the prebuild devcontainer.json (true/false). | No | `false` |
 | `devcontainer_path` | Path to the .devcontainer directory, relative to the repo root. | No | `.devcontainer` |
@@ -76,17 +76,28 @@ It falls back gracefully in the following order:
 2. The immediately preceding SemVer tag (if bumping or providing a new version).
 3. The most recently created tag in the registry.
 
+## Image name and tag-triggered builds
+
+The image is `{registry}/{owner}/{repo}-{branch}` unless `image_name` is set. The branch is `target_branch`, otherwise the triggering branch. For a tag push without `target_branch` or `image_name`:
+
+| Pushed tag | Image | Primary tag |
+| --- | --- | --- |
+| `vX.Y.Z` (e.g. `v1.2.3`) | `…-main` | `v1.2.3` |
+| `{branch}-vX.Y.Z` (e.g. `python-v1.0.0`) | `…-python` | `v1.0.0` |
+
+The tagged commit must be on that branch. Otherwise the build stops before anything is published, so a tag on another branch's commit cannot overwrite that branch's image. To publish a different branch, run the workflow manually with `target_branch`.
+
 ## SemVer Alias Tags
 
-When the tag matches a semantic versioning pattern, the action automatically creates and pushes additional alias tags:
+A release tag also moves alias tags so callers can pin a patch (`v1.2.3`), minor (`v1.2`) or major (`v1`) version:
 
-| Tag format | Primary tag | Alias tags created |
-| --- | --- | --- |
-| `vX.Y.Z` (e.g. `v1.2.3`) | `v1.2.3` | `v1.2`, `v1` |
-| `{prefix}-vX.Y.Z` (e.g. `main-v1.2.3`) | `main-v1.2.3` | `main-v1.2`, `main-v1` |
-| Any other format (e.g. `latest`) | as-is | *(none)* |
+| Primary tag | Alias tags created |
+| --- | --- |
+| `vX.Y.Z` (e.g. `v1.2.3`) | `v1.2`, `v1` and `latest` |
+| `{prefix}-vX.Y.Z` (e.g. `main-v1.2.3` set through `version`) | `main-v1.2`, `main-v1` and `latest` |
+| Any other format (e.g. `v2.0.0-rc1`) | *(none)* |
 
-This allows callers to pin to a specific patch (`v1.2.3`), minor (`v1.2`), or major (`v1`) version.
+An alias or `latest` moves only when no newer release already exists in its range. For example, a forced `v1.17.1` after `v1.18.0` moves `v1.17` but leaves `v1` and `latest` on `v1.18.0`.
 
 ## Version Progression Check
 
@@ -100,11 +111,13 @@ The check is automatically **skipped** when:
 
 Set `version_force: 'true'` to bypass the check entirely.
 
+If GHCR cannot be read, for example without `packages: write`, the build stops. Assuming an empty history would restart bumps at `v0.0.0` and move `latest` backwards. A package that does not exist yet starts from `v0.0.0`.
+
 ## Examples
 
 ### Bump version automatically
 
-You can tell the action to automatically calculate the next version based on existing Git tags. *Note: Ensure your `actions/checkout` step uses `fetch-depth: 0` so the action can see previous tags.*
+The action can calculate the next version from the newest release tag already in the container registry.
 
 ```yaml
       - name: Run Dev Container Prebuild
