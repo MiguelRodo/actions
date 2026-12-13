@@ -308,34 +308,6 @@
     "text": "Debian publication history\nWhen APT publishing is enabled, the shared publisher requires Python 3.11+. It appends the versioned asset URL, package metadata, SHA-256 and source commit to archive.json and renders ARCHIVE.md in the APT repository. It refuses to overwrite a pool file with different bytes. The prune action independently checks the upstream asset before removing a package from APT.\n\nImmutable releases\nUse the pinned GoReleaser v2.20.6 with ordinary published releases. It creates a draft, uploads the configured assets and publishes the draft. Include every binary, archive, checksum and Debian package in that run. Keep Homebrew and Scoop configured as publishers. The moving Git aliases are separate refs and must never have their own immutable GitHub Releases.\nFor the first release after enabling immutability, inspect the release and compare the uploaded files with the build matrix. Check each architecture, checksums, the signed APT index and the tap and bucket updates. Older mutable releases remain mutable. A tag created before a failed build can be retried on the same commit while no immutable release exists.\nIf APT publication fails after publication, do not rebuild or replace release assets. In a clean checkout of the release tag, download the exact Debian assets into an empty dist/ with gh release download \"$TAG\" --pattern '*.deb' --dir dist. Check the expected file list and run gh release verify-asset \"$TAG\" \"$file\" for each immutable asset. Retry only the shared APT publisher with the original signing and repository inputs. Check aliases, Homebrew and Scoop independently before resuming updates. A defective published binary requires a new version."
   },
   {
-    "objectID": "setup-project-infrastructure.html",
-    "href": "setup-project-infrastructure.html",
-    "title": "Setup Project Infrastructure",
-    "section": "",
-    "text": "Bootstraps new multi-repo workspaces by linking the working repository, container build pipeline, package caches, and repository workspace configuration.\nThe action delegates repository cloning/branch creation plus workspace/Codespaces configuration to repos. The template repository is cloned through the same authenticated path, then its complete .devcontainer/ is copied into the builder. setupmjr is used only for the prebuild workflow that it already owns. Interactive README scaffolding is deliberately left out of the unattended action.\nRequired delegated operations fail closed. Rerunning the action is safe: requested repos.list entries are only added when absent, and unchanged repositories are not committed again."
-  },
-  {
-    "objectID": "setup-project-infrastructure.html#usage",
-    "href": "setup-project-infrastructure.html#usage",
-    "title": "Setup Project Infrastructure",
-    "section": "Usage",
-    "text": "Usage\nname: Bootstrap Project Environment\n\non:\n  workflow_dispatch:\n\njobs:\n  bootstrap:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: MiguelRodo/actions/setup-project-infrastructure@v3\n        with:\n          working_repo: \"owner/target-compendium@main\"\n          template_repo: \"owner/template-repo@main\"\n          builder_repo: \"owner/devcontainer-builds@target-compendium\"\n          gh_token: ${{ secrets.PAT_TOKEN }}"
-  },
-  {
-    "objectID": "setup-project-infrastructure.html#inputs",
-    "href": "setup-project-infrastructure.html#inputs",
-    "title": "Setup Project Infrastructure",
-    "section": "Inputs",
-    "text": "Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\nworking_repo\nThe primary coding/compendium repository and target branch we are setting up.\nYes\n—\n\n\ntemplate_repo\nThe base template source supplying the boilerplate .devcontainer/ layout.\nYes\n—\n\n\nbuilder_repo\nThe repository designated to compile the Docker image and host it on GHCR.\nNo\n\"\"\n\n\nconfig_repo\nThe destination repository where the active workspace devcontainer.json will be written.\nNo\n\"\"\n\n\nrenv_pkgs\nSemicolon/comma-separated list of standalone R packages to inject into renv-cache.\nNo\n\"\"\n\n\nrenv_repos\nSemicolon/comma-separated list of lockfile repositories to cache via renv-cache.\nNo\n\"\"\n\n\nrepos_list\nSemicolon/comma-separated list of external sub-repositories/branches to track.\nNo\n\"\"\n\n\ngh_token\nA Classic PAT (or Fine-Grained PAT) with write access across all involved repositories.\nYes\n—"
-  },
-  {
-    "objectID": "setup-project-infrastructure.html#outputs",
-    "href": "setup-project-infrastructure.html#outputs",
-    "title": "Setup Project Infrastructure",
-    "section": "Outputs",
-    "text": "Outputs\n\nWorking, builder, config, and template repositories are cloned or have requested branches created by repos.\nThe full template .devcontainer/, including dotfiles, is copied into the builder.\nrepos.list, Codespaces permissions, and entire-project.code-workspace are managed by repos.\nA separate builder receives .github/workflows/prebuild-devcontainer.yml via setupmjr repo action prebuild-devcontainer.\nA separate config repository is pointed at the builder GHCR image.\nJob summary details are written to the GitHub Actions UI."
-  },
-  {
     "objectID": "index.html",
     "href": "index.html",
     "title": "Custom GitHub Actions",
@@ -347,7 +319,7 @@
     "href": "index.html#available-actions",
     "title": "Custom GitHub Actions",
     "section": "Available Actions",
-    "text": "Available Actions\n\n\n\n\n\nAction\nDescription\n\n\n\n\nPrune APT Repository\nRemoves superseded .deb package versions from a GitHub-hosted apt repository and rewrites Git history so that the pruned binaries are no longer reachable. After history rewrite the apt metadata (Packages, Release, optional InRelease / Release.gpg) is regenerated and the result is force-pushed with a lease.\n\n\nGo Version and Release\nDetermines a Go project release version, validates semver progression, creates and pushes a git tag, then runs GoReleaser and can publish generated .deb artifacts to apt.\n\n\nPre-build Dev Container\nBuilds a devcontainer, pushes it to a container registry tagged with a git tag and SemVer aliases, and optionally updates the prebuild JSON.\n\n\nPublish Quarto Site\nPublishes a Quarto site to the gh-pages branch, creating the branch if it does not already exist.\n\n\nR Version and Release\nBumps the version in DESCRIPTION, builds the R package, pushes floating tags, and publishes a GitHub Release with the tarball.\n\n\nRust Version and Release\nDetermines a Rust project release version, validates semver progression, creates and pushes a git tag, then builds .deb with cargo-deb and can publish generated .deb artifacts to apt.\n\n\nSetup Project Infrastructure\nBootstraps new multi-repo workspaces by linking working repo, devcontainers, caches, and tracking.\n\n\nVersion and Release\nBumps versions for Python (pyproject.toml) and R (DESCRIPTION) packages when present, creates a versioned git tag, updates floating major/minor tags, and publishes a GitHub Release."
+    "text": "Available Actions\n\n\n\n\n\nAction\nDescription\n\n\n\n\nPrune APT Repository\nRemoves superseded .deb package versions from a GitHub-hosted apt repository and rewrites Git history so that the pruned binaries are no longer reachable. After history rewrite the apt metadata (Packages, Release, optional InRelease / Release.gpg) is regenerated and the result is force-pushed with a lease.\n\n\nGo Version and Release\nDetermines a Go project release version, validates semver progression, creates and pushes a git tag, then runs GoReleaser and can publish generated .deb artifacts to apt.\n\n\nPre-build Dev Container\nBuilds a devcontainer, pushes it to a container registry tagged with a git tag and SemVer aliases, and optionally updates the prebuild JSON.\n\n\nPublish Quarto Site\nPublishes a Quarto site to the gh-pages branch, creating the branch if it does not already exist.\n\n\nR Version and Release\nBumps the version in DESCRIPTION, builds the R package, pushes floating tags, and publishes a GitHub Release with the tarball.\n\n\nRust Version and Release\nDetermines a Rust project release version, validates semver progression, creates and pushes a git tag, then builds .deb with cargo-deb and can publish generated .deb artifacts to apt.\n\n\nVersion and Release\nBumps versions for Python (pyproject.toml) and R (DESCRIPTION) packages when present, creates a versioned git tag, updates floating major/minor tags, and publishes a GitHub Release."
   },
   {
     "objectID": "index.html#usage",

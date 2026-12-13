@@ -2,46 +2,42 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://MiguelRodo.github.io/actions/CONTRIBUTING.html</loc>
-    <lastmod>2026-12-13T07:23:44.283Z</lastmod>
+    <lastmod>2026-12-13T07:25:30.747Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/actions/SECURITY.html</loc>
-    <lastmod>2026-12-13T07:23:44.283Z</lastmod>
+    <lastmod>2026-12-13T07:25:30.747Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/actions/version-release.html</loc>
-    <lastmod>2026-12-13T07:23:44.289Z</lastmod>
+    <lastmod>2026-12-13T07:25:30.750Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/actions/apt-repo-prune.html</loc>
-    <lastmod>2026-12-13T07:23:44.283Z</lastmod>
+    <lastmod>2026-12-13T07:25:30.747Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/actions/rust-version-release.html</loc>
-    <lastmod>2026-12-13T07:23:44.285Z</lastmod>
+    <lastmod>2026-12-13T07:25:30.748Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/actions/go-version-release.html</loc>
-    <lastmod>2026-12-13T07:23:44.284Z</lastmod>
-  </url>
-  <url>
-    <loc>https://MiguelRodo.github.io/actions/setup-project-infrastructure.html</loc>
-    <lastmod>2026-12-13T07:23:44.288Z</lastmod>
+    <lastmod>2026-12-13T07:25:30.747Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/actions/index.html</loc>
-    <lastmod>2026-12-13T07:23:44.284Z</lastmod>
+    <lastmod>2026-12-13T07:25:30.748Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/actions/prebuild-devcontainer.html</loc>
-    <lastmod>2026-12-13T07:23:44.284Z</lastmod>
+    <lastmod>2026-12-13T07:25:30.748Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/actions/r-version-release.html</loc>
-    <lastmod>2026-12-13T07:23:44.285Z</lastmod>
+    <lastmod>2026-12-13T07:25:30.748Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/actions/publish-quarto-site.html</loc>
-    <lastmod>2026-12-13T07:23:44.284Z</lastmod>
+    <lastmod>2026-12-13T07:25:30.748Z</lastmod>
   </url>
 </urlset>
