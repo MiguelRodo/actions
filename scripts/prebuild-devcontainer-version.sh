@@ -92,8 +92,9 @@ if [ -n "$BUMP_INPUT" ]; then
   VERSION=$("$SCRIPT_DIR/apply-version-bump.sh" "$BUMP_INPUT" "${PREV_TAG#v}")
   IMAGE_TAG="v${VERSION}"
 elif [ -n "$VERSION_INPUT" ]; then
-  IMAGE_TAG="${VERSION_INPUT#v}"
-  if [[ "$IMAGE_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  # Add the v to a bare version such as 1.2.3 or 1.2.3-rc1; keep v2.0.0-rc1 as given.
+  IMAGE_TAG="$VERSION_INPUT"
+  if [[ "$IMAGE_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]; then
     IMAGE_TAG="v${IMAGE_TAG}"
   fi
 elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
