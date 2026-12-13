@@ -1,5 +1,5 @@
 # Upstream
 
-Vendored from `DietrichGebert/ponytail` at commit `e3ba2aa6f1e6f0bc4d69eb09c9f0d0a93af56156`.
+Vendored from `DietrichGebert/ponytail` at v5.4.0, commit `4b36f09c2754e7663f93afe1ee8b79b684e59356`.
 
 Canonical source: `skills/ponytail/SKILL.md` in the upstream repository.
