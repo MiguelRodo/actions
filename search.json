@@ -1,87 +1,150 @@
 [
   {
-    "objectID": "prebuild-devcontainer.html",
-    "href": "prebuild-devcontainer.html",
-    "title": "Pre-build Dev Container",
+    "objectID": "CONTRIBUTING.html",
+    "href": "CONTRIBUTING.html",
+    "title": "Contributing",
     "section": "",
-    "text": "Pre-build Dev Container is a composite GitHub Action that speeds up Dev Container startup times. It builds your .devcontainer/Dockerfile using intelligent caching, tags it with a specified version (or automatically bumps the version), pushes it to a container registry, and optionally generates a prebuild/devcontainer.json for instant loads."
+    "text": "Thank you for considering a contribution to this repository! All improvements — bug fixes, documentation, new features, and tests — are welcome.\n\n\n\nFork the repository and create a feature branch from main.\nMake your changes following the guidelines below.\nOpen a pull request against main with a clear description of what changed and why.\n\n\n\n\n\n\nEach action lives in its own subdirectory (e.g. prebuild-devcontainer/). The entry point is always action.yml.\n\nKeep all logic inside action.yml. Avoid adding separate shell scripts unless the complexity makes inline scripts unreadable.\nUse $GITHUB_OUTPUT (not ::set-output) for outputs and $GITHUB_ENV for inter-step environment variables.\nEvery new input must have a description and a required field. Provide a default for optional inputs.\nEvery new output must be declared in the outputs: block of action.yml.\n\n\n\n\nInline run: blocks are linted by actionlint (which delegates to shellcheck). Before submitting:\n\nEnsure your scripts pass shellcheck --shell=bash.\nPrefer [[ ... ]] over [ ... ] for conditionals in bash.\nQuote all variable expansions (e.g. \"$VAR\") unless word-splitting is intentional.\n\n\n\n\n\nEach action has its own README.md containing hand-written usage, permissions and operational guidance.\naction.yml is the canonical source for an action’s machine-readable name, description, inputs and outputs.\nAfter changing that metadata, regenerate the reference tables and action catalogues with:\npython3 scripts/generate-action-docs.py --write\nDo not hand-edit content inside action-inputs, action-outputs or action-catalogue marker blocks, or the matching top-level action .qmd page. Each action QMD is generated from its README. CI runs python3 scripts/generate-action-docs.py --check and fails when generated documentation is stale.\nKeep narrative guidance in the action README up to date when behaviour changes.\nThe root README.md is intentionally a concise catalogue rather than a second copy of each action’s documentation.\nComplete, copy-paste-ready workflow files live in the examples/ directory. Keep one canonical full workflow there and link to it from the action README instead of duplicating it.\n\n\n\n\nRepository-owned workflows under .github/workflows/ may receive privileged tokens, publish artifacts or enforce CI. Their third-party actions are therefore pinned to full immutable commit SHAs, with the corresponding release version retained as an inline comment. Dependabot updates these SHA pins monthly and groups routine GitHub Actions updates into one low-noise PR; updates still require the normal protected-branch CI before merge.\nPublished composite actions and copy-paste consumer examples may instead use readable major tags such as @v3. Those surfaces prioritize consumer compatibility and automatic patch uptake, while this repository’s own privileged execution path uses stricter immutable pins.\nactionlint is installed by scripts/install-actionlint.sh from a fixed release archive whose SHA-256 digest is pinned to the checksum published with that upstream release. It is updated manually when needed rather than through a separate recurring version-check workflow.\n\n\n\nReleases are managed by .github/workflows/publish-release.yml. Release requests use a repository_dispatch event so GitHub always loads the privileged workflow from the default branch, never from the commit being tagged.\nRequest a release with a token that can dispatch repository events:\ngh api --method POST repos/MiguelRodo/actions/dispatches --input - &lt;&lt;'JSON'\n{\"event_type\":\"release\",\"client_payload\":{\"version\":\"vX.Y.Z\"}}\nJSON\n\n\nThe workflow refuses to release a commit that is not on main:\n\nOnly repository_dispatch with event type release triggers publishing. Direct tag pushes do not trigger the trusted workflow.\nThe checked-out release commit is the default-branch SHA associated with the dispatch event and must be reachable from origin/main (scripts/check-release-ancestry.sh).\nAll required checks must have succeeded for that exact commit (scripts/check-required-ci.sh) before any tag is moved: actionlint/shellcheck, BATS, and the prebuild-devcontainer integration test.\nAn existing version tag is reusable only when it resolves to the validated release commit (scripts/check-release-tag.sh).\nFloating vX / vX.Y tags are updated last, only after ancestry, CI status and release creation have all passed, and are pinned to the validated commit.\n\nThe one-time .github/workflows/disable-legacy-release.yml migration disables the historical .github/workflows/release.yml workflow identity after this change reaches main. This prevents a tag pointing at an older commit from executing that commit’s obsolete tag-push workflow.\n\n\n\n\nSpecific tags (vX.Y.Z) are annotated tags and have an associated GitHub Release entry with auto-generated notes.\nFloating tags (vX, vX.Y) are lightweight tags that are force-updated on every release to point to the latest matching commit. They do not have their own GitHub Release entries — this is intentional. The GitHub Releases page only shows entries for specific vX.Y.Z tags.\nConsumers of these actions should pin to a floating tag (e.g. @v3 or @v3.17) or a specific tag (e.g. @v3.17.0), not to a Release object.\n\nTo verify what commit a floating tag resolves to:\n# Show the commit a tag points to\ngit ls-remote --tags https://github.com/MiguelRodo/actions \"refs/tags/v3\"\n# or, in a local clone:\ngit rev-list -n 1 refs/tags/v3\n\n\n\n\n\nPlease be respectful and constructive in all interactions. This project follows the Contributor Covenant code of conduct."
   },
   {
-    "objectID": "prebuild-devcontainer.html#quick-start",
-    "href": "prebuild-devcontainer.html#quick-start",
-    "title": "Pre-build Dev Container",
+    "objectID": "CONTRIBUTING.html#getting-started",
+    "href": "CONTRIBUTING.html#getting-started",
+    "title": "Contributing",
+    "section": "",
+    "text": "Fork the repository and create a feature branch from main.\nMake your changes following the guidelines below.\nOpen a pull request against main with a clear description of what changed and why."
+  },
+  {
+    "objectID": "CONTRIBUTING.html#development-guidelines",
+    "href": "CONTRIBUTING.html#development-guidelines",
+    "title": "Contributing",
+    "section": "",
+    "text": "Each action lives in its own subdirectory (e.g. prebuild-devcontainer/). The entry point is always action.yml.\n\nKeep all logic inside action.yml. Avoid adding separate shell scripts unless the complexity makes inline scripts unreadable.\nUse $GITHUB_OUTPUT (not ::set-output) for outputs and $GITHUB_ENV for inter-step environment variables.\nEvery new input must have a description and a required field. Provide a default for optional inputs.\nEvery new output must be declared in the outputs: block of action.yml.\n\n\n\n\nInline run: blocks are linted by actionlint (which delegates to shellcheck). Before submitting:\n\nEnsure your scripts pass shellcheck --shell=bash.\nPrefer [[ ... ]] over [ ... ] for conditionals in bash.\nQuote all variable expansions (e.g. \"$VAR\") unless word-splitting is intentional.\n\n\n\n\n\nEach action has its own README.md containing hand-written usage, permissions and operational guidance.\naction.yml is the canonical source for an action’s machine-readable name, description, inputs and outputs.\nAfter changing that metadata, regenerate the reference tables and action catalogues with:\npython3 scripts/generate-action-docs.py --write\nDo not hand-edit content inside action-inputs, action-outputs or action-catalogue marker blocks, or the matching top-level action .qmd page. Each action QMD is generated from its README. CI runs python3 scripts/generate-action-docs.py --check and fails when generated documentation is stale.\nKeep narrative guidance in the action README up to date when behaviour changes.\nThe root README.md is intentionally a concise catalogue rather than a second copy of each action’s documentation.\nComplete, copy-paste-ready workflow files live in the examples/ directory. Keep one canonical full workflow there and link to it from the action README instead of duplicating it.\n\n\n\n\nRepository-owned workflows under .github/workflows/ may receive privileged tokens, publish artifacts or enforce CI. Their third-party actions are therefore pinned to full immutable commit SHAs, with the corresponding release version retained as an inline comment. Dependabot updates these SHA pins monthly and groups routine GitHub Actions updates into one low-noise PR; updates still require the normal protected-branch CI before merge.\nPublished composite actions and copy-paste consumer examples may instead use readable major tags such as @v3. Those surfaces prioritize consumer compatibility and automatic patch uptake, while this repository’s own privileged execution path uses stricter immutable pins.\nactionlint is installed by scripts/install-actionlint.sh from a fixed release archive whose SHA-256 digest is pinned to the checksum published with that upstream release. It is updated manually when needed rather than through a separate recurring version-check workflow.\n\n\n\nReleases are managed by .github/workflows/publish-release.yml. Release requests use a repository_dispatch event so GitHub always loads the privileged workflow from the default branch, never from the commit being tagged.\nRequest a release with a token that can dispatch repository events:\ngh api --method POST repos/MiguelRodo/actions/dispatches --input - &lt;&lt;'JSON'\n{\"event_type\":\"release\",\"client_payload\":{\"version\":\"vX.Y.Z\"}}\nJSON\n\n\nThe workflow refuses to release a commit that is not on main:\n\nOnly repository_dispatch with event type release triggers publishing. Direct tag pushes do not trigger the trusted workflow.\nThe checked-out release commit is the default-branch SHA associated with the dispatch event and must be reachable from origin/main (scripts/check-release-ancestry.sh).\nAll required checks must have succeeded for that exact commit (scripts/check-required-ci.sh) before any tag is moved: actionlint/shellcheck, BATS, and the prebuild-devcontainer integration test.\nAn existing version tag is reusable only when it resolves to the validated release commit (scripts/check-release-tag.sh).\nFloating vX / vX.Y tags are updated last, only after ancestry, CI status and release creation have all passed, and are pinned to the validated commit.\n\nThe one-time .github/workflows/disable-legacy-release.yml migration disables the historical .github/workflows/release.yml workflow identity after this change reaches main. This prevents a tag pointing at an older commit from executing that commit’s obsolete tag-push workflow.\n\n\n\n\nSpecific tags (vX.Y.Z) are annotated tags and have an associated GitHub Release entry with auto-generated notes.\nFloating tags (vX, vX.Y) are lightweight tags that are force-updated on every release to point to the latest matching commit. They do not have their own GitHub Release entries — this is intentional. The GitHub Releases page only shows entries for specific vX.Y.Z tags.\nConsumers of these actions should pin to a floating tag (e.g. @v3 or @v3.17) or a specific tag (e.g. @v3.17.0), not to a Release object.\n\nTo verify what commit a floating tag resolves to:\n# Show the commit a tag points to\ngit ls-remote --tags https://github.com/MiguelRodo/actions \"refs/tags/v3\"\n# or, in a local clone:\ngit rev-list -n 1 refs/tags/v3"
+  },
+  {
+    "objectID": "CONTRIBUTING.html#code-of-conduct",
+    "href": "CONTRIBUTING.html#code-of-conduct",
+    "title": "Contributing",
+    "section": "",
+    "text": "Please be respectful and constructive in all interactions. This project follows the Contributor Covenant code of conduct."
+  },
+  {
+    "objectID": "SECURITY.html",
+    "href": "SECURITY.html",
+    "title": "Security Policy",
+    "section": "",
+    "text": "Security fixes are applied to the latest release only. We recommend always using the most recent tag.\n\n\n\nVersion\nSupported\n\n\n\n\nLatest (v3)\n✅\n\n\nOlder major versions\n❌\n\n\n\n\n\n\nPlease do not open a public GitHub issue for security vulnerabilities.\nReport vulnerabilities by using GitHub’s private vulnerability reporting:\n\nGo to the Security tab of this repository.\nClick Report a vulnerability.\nFill in the details and submit.\n\nYou can expect an initial response within 72 hours. If a fix is warranted, a patched release will be published and you will be credited in the release notes (unless you prefer to remain anonymous).\n\n\n\n\n\nEach action documents the minimum token scopes it requires. Never grant broader scopes than necessary:\n\nprebuild-devcontainer — contents: write, packages: write\nversion-release — contents: write\npublish-quarto-site — contents: write, pages: write\n\n\n\n\nFloating tags (e.g. @v3) are convenient but can be updated at any time. For environments with strict supply-chain requirements, pin to a specific commit SHA:\nuses: MiguelRodo/actions/prebuild-devcontainer@&lt;full-commit-sha&gt;\nFind the SHA for any release on the Releases page or by running:\ngit ls-remote https://github.com/MiguelRodo/actions refs/tags/v3"
+  },
+  {
+    "objectID": "SECURITY.html#supported-versions",
+    "href": "SECURITY.html#supported-versions",
+    "title": "Security Policy",
+    "section": "",
+    "text": "Security fixes are applied to the latest release only. We recommend always using the most recent tag.\n\n\n\nVersion\nSupported\n\n\n\n\nLatest (v3)\n✅\n\n\nOlder major versions\n❌"
+  },
+  {
+    "objectID": "SECURITY.html#reporting-a-vulnerability",
+    "href": "SECURITY.html#reporting-a-vulnerability",
+    "title": "Security Policy",
+    "section": "",
+    "text": "Please do not open a public GitHub issue for security vulnerabilities.\nReport vulnerabilities by using GitHub’s private vulnerability reporting:\n\nGo to the Security tab of this repository.\nClick Report a vulnerability.\nFill in the details and submit.\n\nYou can expect an initial response within 72 hours. If a fix is warranted, a patched release will be published and you will be credited in the release notes (unless you prefer to remain anonymous)."
+  },
+  {
+    "objectID": "SECURITY.html#security-considerations-for-users",
+    "href": "SECURITY.html#security-considerations-for-users",
+    "title": "Security Policy",
+    "section": "",
+    "text": "Each action documents the minimum token scopes it requires. Never grant broader scopes than necessary:\n\nprebuild-devcontainer — contents: write, packages: write\nversion-release — contents: write\npublish-quarto-site — contents: write, pages: write\n\n\n\n\nFloating tags (e.g. @v3) are convenient but can be updated at any time. For environments with strict supply-chain requirements, pin to a specific commit SHA:\nuses: MiguelRodo/actions/prebuild-devcontainer@&lt;full-commit-sha&gt;\nFind the SHA for any release on the Releases page or by running:\ngit ls-remote https://github.com/MiguelRodo/actions refs/tags/v3"
+  },
+  {
+    "objectID": "version-release.html",
+    "href": "version-release.html",
+    "title": "Version and Release",
+    "section": "",
+    "text": "A composite GitHub Action that:"
+  },
+  {
+    "objectID": "version-release.html#quick-start",
+    "href": "version-release.html#quick-start",
+    "title": "Version and Release",
     "section": "Quick Start",
-    "text": "Quick Start\nCopy examples/prebuild-devcontainer.yml into .github/workflows/prebuild-devcontainer.yml. It supports tag-triggered builds plus manual version or bump_type releases."
+    "text": "Quick Start\nCopy examples/version-release.yml into .github/workflows/version-release.yml and adjust the optional version inputs as needed."
   },
   {
-    "objectID": "prebuild-devcontainer.html#outputs",
-    "href": "prebuild-devcontainer.html#outputs",
-    "title": "Pre-build Dev Container",
-    "section": "Outputs",
-    "text": "Outputs\n\n\n\n\n\n\n\nOutput\nDescription\n\n\n\n\nimage_name\nFull image name without tag (e.g. ‘ghcr.io/owner/repo-main’).\n\n\nimage_tag\nPrimary image tag that was built and pushed (e.g. ‘v1.2.3’).\n\n\nimage_ref\nFull image reference including tag (e.g. ‘ghcr.io/owner/repo-main:v1.2.3’).\n\n\nalias_tags\nComma-separated list of SemVer alias tags that were also pushed (e.g. ‘v1.2,v1’)."
-  },
-  {
-    "objectID": "prebuild-devcontainer.html#permissions",
-    "href": "prebuild-devcontainer.html#permissions",
-    "title": "Pre-build Dev Container",
+    "objectID": "version-release.html#permissions",
+    "href": "version-release.html#permissions",
+    "title": "Version and Release",
     "section": "Permissions",
-    "text": "Permissions\nThe calling workflow needs the following permissions:\n\n\n\n\n\n\n\nPermission\nWhy it is needed\n\n\n\n\ncontents: write\nPush the updated prebuild/devcontainer.json back to the repository.\n\n\npackages: write\nPush the built container image to the GitHub Container Registry (GHCR) and query packages for version checks.\n\n\n\npermissions:\n  contents: write\n  packages: write\n\nVersion pinning: For stricter supply-chain security, pin to a specific commit SHA instead of a floating tag:\nuses: MiguelRodo/actions/prebuild-devcontainer@&lt;full-commit-sha&gt;"
+    "text": "Permissions\nThe calling workflow needs the following permission:\n\n\n\n\n\n\n\nPermission\nWhy it is needed\n\n\n\n\ncontents: write\nPush version-bump commits, create/update tags, and publish the GitHub Release.\n\n\n\n# Serialize releases from all refs in this repository.\nconcurrency:\n  group: publish-release\n  queue: max\n\npermissions:\n  contents: write\nCheck out with fetch-depth: 0. The action rejects shallow checkouts even on a first release. It also fails if origin has release tags that the checkout lacks.\nCommits and tags are pushed with the credentials that actions/checkout persists, so keep its default persist-credentials: true. The github_token input is only used to create the GitHub Release; passing a PAT there does not let pushes bypass branch protection. To push with another identity, give that token to actions/checkout.\n\nVersion pinning: For stricter supply-chain security, pin to a specific commit SHA instead of a floating tag:\nuses: MiguelRodo/actions/version-release@&lt;full-commit-sha&gt;\n\n\nRecovering a partial release\nA rerun checks out the original workflow commit. If the action pushed a separate version bump commit and its tag before publication failed, a rerun may miss that tag. Start a fresh manual run on the branch at the tagged commit and set version to the exact release version, leaving bump_type empty. If the branch has advanced, verify which commit the tag points to before retrying."
   },
   {
-    "objectID": "prebuild-devcontainer.html#inputs",
-    "href": "prebuild-devcontainer.html#inputs",
-    "title": "Pre-build Dev Container",
+    "objectID": "version-release.html#inputs",
+    "href": "version-release.html#inputs",
+    "title": "Version and Release",
     "section": "Inputs",
-    "text": "Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ngithub_token\nToken for logging into the container registry and pushing commits.\nYes\n—\n\n\ntarget_branch\nBranch to use for image naming and pushing. Overrides the triggering branch or tag prefix if provided.\nNo\n\"\"\n\n\nno_cache\nDisable Docker cache during build (true/false).\nNo\nfalse\n\n\ncreate_prebuild_json\nGenerate, commit, and push the prebuild devcontainer.json (true/false).\nNo\nfalse\n\n\ndevcontainer_path\nPath to the .devcontainer directory, relative to the repo root.\nNo\n.devcontainer\n\n\nimage_name\nFull image name without tag (e.g. ‘ghcr.io/myorg/myimage’). Defaults to ‘{registry}/{repo}-{branch}’.\nNo\n\"\"\n\n\nregistry\nContainer registry URL.\nNo\nghcr.io\n\n\nregistry_username\nUsername for registry login. Defaults to the repository owner.\nNo\n\"\"\n\n\nversion_force\nWhen ‘true’, skip the version progression check and push the specified version as-is, even if it is more than one increment ahead of (or behind) the previous image version.\nNo\nfalse\n\n\nversion\nExact version to set (e.g. v1.2.3 or main-v1.2.3). Cannot be set together with bump_type. Whitespace is ignored and case is insensitive.\nNo\n\"\"\n\n\nbump_type\nVersion component to bump (major | minor | patch). Cannot be set together with version. Whitespace is ignored and case is insensitive.\nNo\n\"\"\n\n\ninject_build_info\nInject imageVersion into the MiguelRodo/DevContainerFeatures/build-info feature if it is present in devcontainer.json (true/false).\nNo\ntrue"
+    "text": "Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ngithub_token\nGitHub token used to create the GitHub Release. Commits and tags are pushed with the credentials persisted by actions/checkout, not this token.\nYes\n—\n\n\nversion\nExact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to use bump_type. Overridden per package by python_version or r_version.\nNo\n\"\"\n\n\nbump_type\nVersion component to bump: patch, minor, or major. Leave blank when version is set.\nNo\n\"\"\n\n\npython_version\nOptional exact Python version in X.Y.Z form; overrides version.\nNo\n\"\"\n\n\nr_version\nOptional exact R version in X.Y.Z or X.Y.Z.W form; overrides version.\nNo\n\"\"\n\n\nversion_force\nSet true to allow non-sequential versions (e.g. downgrades or skipped increments).\nNo\nfalse"
   },
   {
-    "objectID": "prebuild-devcontainer.html#intelligent-caching",
-    "href": "prebuild-devcontainer.html#intelligent-caching",
-    "title": "Pre-build Dev Container",
-    "section": "Intelligent Caching",
-    "text": "Intelligent Caching\nTo drastically reduce build times, this action automatically identifies the best layer cache to pull from your container registry. It falls back gracefully in the following order:\n\nThe latest tag.\nThe immediately preceding SemVer tag (if bumping or providing a new version).\nThe most recently created tag in the registry."
+    "objectID": "version-release.html#outputs",
+    "href": "version-release.html#outputs",
+    "title": "Version and Release",
+    "section": "Outputs",
+    "text": "Outputs\n\n\n\nOutput\nDescription\n\n\n\n\nversion\nReleased version without a leading v (e.g. 1.2.3).\n\n\ntag\nGit tag that was created (e.g. v1.2.3)."
   },
   {
-    "objectID": "prebuild-devcontainer.html#image-name-and-tag-triggered-builds",
-    "href": "prebuild-devcontainer.html#image-name-and-tag-triggered-builds",
-    "title": "Pre-build Dev Container",
-    "section": "Image name and tag-triggered builds",
-    "text": "Image name and tag-triggered builds\nThe image is {registry}/{owner}/{repo}-{branch} unless image_name is set. The branch is target_branch, otherwise the triggering branch. For a tag push without target_branch or image_name:\n\n\n\nPushed tag\nImage\nPrimary tag\n\n\n\n\nvX.Y.Z (e.g. v1.2.3)\n…-main\nv1.2.3\n\n\n{branch}-vX.Y.Z (e.g. python-v1.0.0)\n…-python\nv1.0.0\n\n\n\nPlain version tags always target a branch named main, even if the repository has a different default branch. For a branch such as master, push master-v1.2.3. Use a **-v* tag filter for branch names containing slashes. The image suffix replaces each slash with a hyphen.\nThe tagged commit must be on that branch. Otherwise the build stops before anything is published, so a tag on another branch’s commit cannot overwrite that branch’s image. To publish a different branch, run the workflow manually with target_branch."
+    "objectID": "version-release.html#how-it-works",
+    "href": "version-release.html#how-it-works",
+    "title": "Version and Release",
+    "section": "How it works",
+    "text": "How it works\n\nTrigger: tag push (v*)\nThe version is taken directly from the pushed tag (e.g. v1.2.3 → 1.2.3). The version and bump_type inputs are ignored. Nothing is committed: pyproject.toml and DESCRIPTION, when present, must already contain the tag version, otherwise the run fails before tagging or releasing.\n\n\nTrigger: workflow_dispatch\nExactly one of the following must be supplied:\n\nversion — use an explicit version (e.g. 1.2.3).\nbump_type — derive the new version by bumping the most recent semver git tag. If the checked-out commit already carries a vX.Y.Z tag, that version is reused instead of bumping again.\n\nThe resolved release version is written to pyproject.toml and DESCRIPTION. The python_version (X.Y.Z) and r_version (X.Y.Z or X.Y.Z.W) inputs override it for their respective packages.\n\n\nVersion precedence (per package, manual runs)\n\n\n\nPriority\nSource\n\n\n\n\n1 (highest)\npython_version / r_version input\n\n\n2\nThe release version (from version or bump_type)\n\n\n\n\n\nFloating tags\nvX.Y, vX and latest move to the new release only when it is the highest vX.Y.Z tag in that minor line, that major line and overall respectively. The GitHub Release is marked as latest under the same rule. A forced backport such as v1.4.1 after v2.0.0 therefore moves v1.4 (and v1 if it is the newest 1.x release) but leaves latest on v2.0.0."
   },
   {
-    "objectID": "prebuild-devcontainer.html#serialize-publishes",
-    "href": "prebuild-devcontainer.html#serialize-publishes",
-    "title": "Pre-build Dev Container",
-    "section": "Serialize publishes",
-    "text": "Serialize publishes\nUse the same job concurrency group for every workflow that publishes to the same image in this repository. The action reads the registry before building. Overlapping runs can both decide to move an alias and the older release can finish last. Include manual runs and tag pushes in the same queue.\njobs:\n  build:\n    concurrency:\n      group: prebuild-devcontainer\n      queue: max\n    runs-on: ubuntu-latest\n    # Add checkout and prebuild steps here.\nGitHub scopes concurrency groups to a repository. If multiple repositories publish the same image, coordinate them through one publishing workflow."
+    "objectID": "apt-repo-prune.html",
+    "href": "apt-repo-prune.html",
+    "title": "Prune APT Repository",
+    "section": "",
+    "text": "Composite action for pruning superseded .deb package versions from a GitHub-hosted apt repository. The action rewrites the full Git history of the target repository so that removed binaries are no longer reachable from any commit—not just the tip—then regenerates the apt metadata and force-pushes the result. GitHub may retain unreachable objects for some time (for example through forks, pull request refs or cached views), so do not rely on pruning to remove sensitive content.\nThe action is designed for repositories that are managed by the go-version-release action in this repository; it validates the expected pool/main/ and dists/stable/ structure before proceeding."
   },
   {
-    "objectID": "prebuild-devcontainer.html#semver-alias-tags",
-    "href": "prebuild-devcontainer.html#semver-alias-tags",
-    "title": "Pre-build Dev Container",
-    "section": "SemVer Alias Tags",
-    "text": "SemVer Alias Tags\nA release tag also moves alias tags so callers can pin a patch (v1.2.3), minor (v1.2) or major (v1) version:\n\n\n\n\n\n\n\nPrimary tag\nAlias tags created\n\n\n\n\nvX.Y.Z (e.g. v1.2.3)\nv1.2, v1 and latest\n\n\n{prefix}-vX.Y.Z (e.g. main-v1.2.3 set through version)\nmain-v1.2, main-v1 and latest\n\n\nAny other format (e.g. v2.0.0-rc1)\n(none)\n\n\n\nMajor and minor aliases compare releases with the same prefix. The shared latest tag compares full releases across all prefixes on the image. For example, a forced v1.17.1 after v1.18.0 moves v1.17 but leaves v1 and latest on v1.18.0."
+    "objectID": "apt-repo-prune.html#archive-requirements",
+    "href": "apt-repo-prune.html#archive-requirements",
+    "title": "Prune APT Repository",
+    "section": "Archive requirements",
+    "text": "Archive requirements\nBefore upgrading, add archive_repositories to the caller. Map each Debian package name to the GitHub repository that publishes it. Keep the original asset filename in APT. Select an action commit that includes this check. Older pins do not enforce it.\nFor every removal candidate, the action looks up the published vX.Y.Z release, ignoring the Debian epoch and revision when choosing the release tag. It downloads the uploaded asset with the exact same filename and compares the SHA-256 of its bytes against the local package. This checks the entire file, including its package metadata and architecture. It also checks the Git history for different contents under the same path.\nIf any check fails, the whole run fails before the rewrite. Every package stays in place. Check the named asset and restore a missing upstream release or add the package version to keep while investigating. A successful check proves availability at prune time. Protect upstream assets against future deletion separately.\nThe GitHub CLI reads releases using the workflow’s GitHub token. Public upstream releases are supported. If a release is inaccessible the run stops. An empty plan still checks that the map is present and well formed, but makes no release requests."
   },
   {
-    "objectID": "prebuild-devcontainer.html#version-progression-check",
-    "href": "prebuild-devcontainer.html#version-progression-check",
-    "title": "Pre-build Dev Container",
-    "section": "Version Progression Check",
-    "text": "Version Progression Check\nWhen the image tag is a SemVer tag, the action queries the registry for existing image versions and verifies that the new version is exactly one major, minor, or patch increment ahead of the previous one. This prevents accidental large version jumps or downgrades.\nThe check is automatically skipped when:\n\nThe tag is not a SemVer tag (e.g., latest).\nNo previous image exists in the registry yet.\n\nSet version_force: 'true' to bypass the check entirely.\nThe action reads all GHCR version pages or uses skopeo list-tags for other registries. Failed reads and invalid responses stop the build, even with version_force. Two initial GHCR 404 responses or a registry reporting an unknown repository are treated as a new package. Bumps start from v0.0.0 when there are no full unprefixed releases."
+    "objectID": "apt-repo-prune.html#usage",
+    "href": "apt-repo-prune.html#usage",
+    "title": "Prune APT Repository",
+    "section": "Usage",
+    "text": "Usage\n\nWith an encrypted GPG signing key\nname: Prune APT Repository\n\non:\n  workflow_dispatch:\n    inputs:\n      retention:\n        description: 'Versions to retain for each package and architecture.'\n        required: false\n        type: choice\n        default: latest-per-major\n        options:\n          - latest-per-major\n          - latest-per-minor\n          - latest\n  schedule:\n    - cron: '0 3 * * 0'   # weekly on Sunday at 03:00 UTC\n\njobs:\n  prune:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    steps:\n      - uses: MiguelRodo/actions/apt-repo-prune@&lt;reviewed-v4-commit-sha&gt;\n        with:\n          token: ${{ secrets.GITHUB_TOKEN }}\n          archive_repositories: |\n            pj=MiguelRodo/pj\n            projects=MiguelRodo/github-projects-skill\n            repos=MiguelRodo/repos\n            setupmjr=MiguelRodo/setupmjr\n          retention: ${{ inputs.retention || 'latest-per-major' }}\n          # Optional: versions that consumers pin and must never be pruned.\n          keep: |\n            setupmjr=0.10.0\n          apt_signing_key: ${{ secrets.APT_SIGNING_KEY }}\n          apt_signing_key_passphrase: ${{ secrets.APT_SIGNING_KEY_PASSPHRASE }}\n\n\nWith an unencrypted GPG signing key (no passphrase)\nname: Prune APT Repository\n\non:\n  workflow_dispatch:\n    inputs:\n      retention:\n        description: 'Versions to retain for each package and architecture.'\n        required: false\n        type: choice\n        default: latest-per-major\n        options:\n          - latest-per-major\n          - latest-per-minor\n          - latest\n  schedule:\n    - cron: '0 3 * * 0'   # weekly on Sunday at 03:00 UTC\n\njobs:\n  prune:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    steps:\n      - uses: MiguelRodo/actions/apt-repo-prune@&lt;reviewed-v4-commit-sha&gt;\n        with:\n          token: ${{ secrets.GITHUB_TOKEN }}\n          archive_repositories: |\n            pj=MiguelRodo/pj\n            projects=MiguelRodo/github-projects-skill\n            repos=MiguelRodo/repos\n            setupmjr=MiguelRodo/setupmjr\n          retention: ${{ inputs.retention || 'latest-per-major' }}\n          apt_signing_key: ${{ secrets.APT_SIGNING_KEY }}\n          # apt_signing_key_passphrase is omitted — unencrypted keys do not need it"
   },
   {
-    "objectID": "prebuild-devcontainer.html#examples",
-    "href": "prebuild-devcontainer.html#examples",
-    "title": "Pre-build Dev Container",
-    "section": "Examples",
-    "text": "Examples\n\nBump version automatically\nThe action can calculate the next version from the newest unprefixed release tag already in the container registry.\n      - name: Run Dev Container Prebuild\n        uses: MiguelRodo/actions/prebuild-devcontainer@v3\n        with:\n          github_token: ${{ secrets.GITHUB_TOKEN }}\n          bump_type: 'patch' # Will increment v1.2.3 to v1.2.4\n\n\nManual trigger with an exact version\n      - name: Run Dev Container Prebuild\n        uses: MiguelRodo/actions/prebuild-devcontainer@v3\n        with:\n          github_token: ${{ secrets.GITHUB_TOKEN }}\n          version: 'v2.0.0'\n\n\nCustom image name\n      - name: Run Dev Container Prebuild\n        uses: MiguelRodo/actions/prebuild-devcontainer@v3\n        with:\n          github_token: ${{ secrets.GITHUB_TOKEN }}\n          image_name: 'ghcr.io/myorg/my-devcontainer'\n\n\nNon-default devcontainer path\n      - name: Run Dev Container Prebuild\n        uses: MiguelRodo/actions/prebuild-devcontainer@v3\n        with:\n          github_token: ${{ secrets.GITHUB_TOKEN }}\n          devcontainer_path: 'src/.devcontainer'\n\n\nUsing a non-GitHub container registry\nWhen using a custom image_name, the registry input is only used for login—it is not automatically prepended to the image name. Ensure they match.\n      - name: Run Dev Container Prebuild\n        uses: MiguelRodo/actions/prebuild-devcontainer@v3\n        with:\n          github_token: ${{ secrets.REGISTRY_TOKEN }}\n          registry: 'registry.example.com'\n          registry_username: 'my-username'\n          image_name: '[registry.example.com/myorg/my-devcontainer](https://registry.example.com/myorg/my-devcontainer)'"
+    "objectID": "apt-repo-prune.html#inputs",
+    "href": "apt-repo-prune.html#inputs",
+    "title": "Prune APT Repository",
+    "section": "Inputs",
+    "text": "Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ntoken\nGitHub token with contents: write permission on the current repository.\nYes\n—\n\n\nretention\nVersion retention policy (case-insensitive). ‘latest’ – keep only the newest version per (package, arch) pair. ‘latest-per-minor’ – keep the highest patch release for each major.minor series. ‘latest-per-major’ (default) – keep the highest minor.patch release for each major series.\nNo\nlatest-per-major\n\n\nkeep\nOptional newline- or comma-separated package=version entries that are never pruned (for example versions pinned by consumers). Versions must match the package’s Debian Version field exactly, including any epoch.\nNo\n\"\"\n\n\narchive_repositories\nUpstream GitHub Releases for each Debian package, one package=owner/repository per line. Pruning stops if any removal candidate lacks a verified archive.\nYes\n—\n\n\napt_signing_key\nOptional ASCII-armored GPG private key for signing the regenerated apt metadata. Required when the repository already has InRelease or Release.gpg; the prune fails rather than publish unsigned metadata for a signed repository.\nNo\n\"\"\n\n\napt_signing_key_passphrase\nOptional passphrase for apt_signing_key.\nNo\n\"\""
   },
   {
-    "objectID": "prebuild-devcontainer.html#smart-metadata-injection-build-info",
-    "href": "prebuild-devcontainer.html#smart-metadata-injection-build-info",
-    "title": "Pre-build Dev Container",
-    "section": "Smart Metadata Injection (build-info)",
-    "text": "Smart Metadata Injection (build-info)\nThis Action features native integration with the ghcr.io/MiguelRodo/DevContainerFeatures/build-info devcontainer feature.\nWhen inject_build_info is true (the default), the Action safely parses your .devcontainer/devcontainer.json. If it detects that you have included the build-info feature, it temporarily injects the dynamically calculated imageVersion into the configuration directly prior to the build.\nThis provides the command /usr/local/bin/container-info inside the container, which outputs the build details in this format:\n--------------------------------------------------\n🚀 DevContainer Release Information\n--------------------------------------------------\nVersion: v1.2.3\nBuilt On: 2026-06-12T14:36:22Z\n--------------------------------------------------\nNote that the devcontainer.json file is reverted to its state when the imageVersion option was not injected, immediately after the build."
+    "objectID": "apt-repo-prune.html#how-it-works",
+    "href": "apt-repo-prune.html#how-it-works",
+    "title": "Prune APT Repository",
+    "section": "How it works",
+    "text": "How it works\n\nClone – The current repository is cloned with its full history using the provided token for authentication.\nValidate structure – The action checks that pool/main/ and dists/stable/ exist (the layout produced by go-version-release).\nSelect files to remove – scripts/apt-prune-select-versions.sh reads every .deb file via dpkg-deb, groups versions by (package, arch), and outputs the relative paths of files that fall outside the retention window. Versions listed in keep are skipped entirely: they are never removed and do not count towards retention.\nVerify archives – Validate the repository map. If the plan is empty, exit without downloads or signing. Otherwise check every candidate against the mapped upstream release and its Git history.\nCheck signing – Stop before rewriting history if the repository already has dists/stable/InRelease or Release.gpg and no apt_signing_key was supplied.\nRewrite history – git filter-repo removes the selected files from every commit, including the root commit when it contains target files (which will change the root commit SHA).\nRegenerate metadata – Packages, Packages.gz, and Release are rebuilt from the remaining .deb files. When apt_signing_key is supplied, InRelease (clearsigned) and Release.gpg (detached signature) are also regenerated.\nForce-push with a lease – The rewritten history is pushed to the repository’s default branch with --force-with-lease against the commit that was cloned. If another workflow publishes a package in the meantime the push is rejected and the run fails without discarding that package; run the prune again afterwards."
+  },
+  {
+    "objectID": "apt-repo-prune.html#notes",
+    "href": "apt-repo-prune.html#notes",
+    "title": "Prune APT Repository",
+    "section": "Notes",
+    "text": "Notes\n\nThe action requires gh, jq, sha256sum, dpkg-deb, dpkg-scanpackages, and apt-ftparchive to be available on the runner. These are pre-installed on ubuntu-latest.\ngit-filter-repo is installed automatically via pip if it is not already present.\nOnly .deb files with plain X.Y.Z upstream versions are considered, optionally with an epoch (1:2.0.0) and a Debian revision starting with a digit (2.0.0-1). Other versions, such as 2.0.0-rc1, are left untouched. Versions are compared with dpkg --compare-versions including the epoch; the epoch is ignored only when grouping versions into major or minor series.\nkeep entries are package=version, separated by newlines or commas, and apply to every architecture. The version must match the package’s Version field exactly, including any epoch.\nEach package architecture is evaluated independently, so you can have amd64 at version 2.1.0 while arm64 is still at 2.0.0 and both will be treated separately."
+  },
+  {
+    "objectID": "apt-repo-prune.html#recovering-older-packages",
+    "href": "apt-repo-prune.html#recovering-older-packages",
+    "title": "Prune APT Repository",
+    "section": "Recovering older packages",
+    "text": "Recovering older packages\nThe publisher records the package, version, architecture, upstream tag and source commit, file size and SHA-256 in archive.json. A publication starts as unverified. Before rewriting history, pruning appends a verified observation for each package whose upstream bytes it checked, including older packages without a publication record. The action regenerates ARCHIVE.md in the same push. Keep both files in the repository. Before recording a package, the action checks its path, package name, version, architecture, size and digest against the same entry in the APT index. Both paths require Python 3.11 or newer. A corrupt ledger or a conflicting published digest stops the push.\nTo restore a package, select the verified entry for the exact version and architecture in a trusted checkout. Download its versioned asset and compare its SHA-256 with that entry before installing it. A mutable release can change or disappear after verification. The ledger records evidence and cannot restore missing bytes on its own."
   },
   {
     "objectID": "rust-version-release.html",
@@ -168,34 +231,6 @@
     "text": "Debian publication history\nWhen APT publishing is enabled, the shared publisher requires Python 3.11+. It appends the versioned asset URL, package metadata, SHA-256 and source commit to archive.json and renders ARCHIVE.md in the APT repository. It refuses to overwrite a pool file with different bytes. The prune action independently checks the upstream asset before removing a package from APT."
   },
   {
-    "objectID": "CONTRIBUTING.html",
-    "href": "CONTRIBUTING.html",
-    "title": "Contributing",
-    "section": "",
-    "text": "Thank you for considering a contribution to this repository! All improvements — bug fixes, documentation, new features, and tests — are welcome.\n\n\n\nFork the repository and create a feature branch from main.\nMake your changes following the guidelines below.\nOpen a pull request against main with a clear description of what changed and why.\n\n\n\n\n\n\nEach action lives in its own subdirectory (e.g. prebuild-devcontainer/). The entry point is always action.yml.\n\nKeep all logic inside action.yml. Avoid adding separate shell scripts unless the complexity makes inline scripts unreadable.\nUse $GITHUB_OUTPUT (not ::set-output) for outputs and $GITHUB_ENV for inter-step environment variables.\nEvery new input must have a description and a required field. Provide a default for optional inputs.\nEvery new output must be declared in the outputs: block of action.yml.\n\n\n\n\nInline run: blocks are linted by actionlint (which delegates to shellcheck). Before submitting:\n\nEnsure your scripts pass shellcheck --shell=bash.\nPrefer [[ ... ]] over [ ... ] for conditionals in bash.\nQuote all variable expansions (e.g. \"$VAR\") unless word-splitting is intentional.\n\n\n\n\n\nEach action has its own README.md containing hand-written usage, permissions and operational guidance.\naction.yml is the canonical source for an action’s machine-readable name, description, inputs and outputs.\nAfter changing that metadata, regenerate the reference tables and action catalogues with:\npython3 scripts/generate-action-docs.py --write\nDo not hand-edit content inside action-inputs, action-outputs or action-catalogue marker blocks, or the matching top-level action .qmd page. Each action QMD is generated from its README. CI runs python3 scripts/generate-action-docs.py --check and fails when generated documentation is stale.\nKeep narrative guidance in the action README up to date when behaviour changes.\nThe root README.md is intentionally a concise catalogue rather than a second copy of each action’s documentation.\nComplete, copy-paste-ready workflow files live in the examples/ directory. Keep one canonical full workflow there and link to it from the action README instead of duplicating it.\n\n\n\n\nRepository-owned workflows under .github/workflows/ may receive privileged tokens, publish artifacts or enforce CI. Their third-party actions are therefore pinned to full immutable commit SHAs, with the corresponding release version retained as an inline comment. Dependabot updates these SHA pins monthly and groups routine GitHub Actions updates into one low-noise PR; updates still require the normal protected-branch CI before merge.\nPublished composite actions and copy-paste consumer examples may instead use readable major tags such as @v3. Those surfaces prioritize consumer compatibility and automatic patch uptake, while this repository’s own privileged execution path uses stricter immutable pins.\nactionlint is installed by scripts/install-actionlint.sh from a fixed release archive whose SHA-256 digest is pinned to the checksum published with that upstream release. It is updated manually when needed rather than through a separate recurring version-check workflow.\n\n\n\nReleases are managed by .github/workflows/publish-release.yml. Release requests use a repository_dispatch event so GitHub always loads the privileged workflow from the default branch, never from the commit being tagged.\nRequest a release with a token that can dispatch repository events:\ngh api --method POST repos/MiguelRodo/actions/dispatches --input - &lt;&lt;'JSON'\n{\"event_type\":\"release\",\"client_payload\":{\"version\":\"vX.Y.Z\"}}\nJSON\n\n\nThe workflow refuses to release a commit that is not on main:\n\nOnly repository_dispatch with event type release triggers publishing. Direct tag pushes do not trigger the trusted workflow.\nThe checked-out release commit is the default-branch SHA associated with the dispatch event and must be reachable from origin/main (scripts/check-release-ancestry.sh).\nAll required checks must have succeeded for that exact commit (scripts/check-required-ci.sh) before any tag is moved: actionlint/shellcheck, BATS, and the prebuild-devcontainer integration test.\nAn existing version tag is reusable only when it resolves to the validated release commit (scripts/check-release-tag.sh).\nFloating vX / vX.Y tags are updated last, only after ancestry, CI status and release creation have all passed, and are pinned to the validated commit.\n\nThe one-time .github/workflows/disable-legacy-release.yml migration disables the historical .github/workflows/release.yml workflow identity after this change reaches main. This prevents a tag pointing at an older commit from executing that commit’s obsolete tag-push workflow.\n\n\n\n\nSpecific tags (vX.Y.Z) are annotated tags and have an associated GitHub Release entry with auto-generated notes.\nFloating tags (vX, vX.Y) are lightweight tags that are force-updated on every release to point to the latest matching commit. They do not have their own GitHub Release entries — this is intentional. The GitHub Releases page only shows entries for specific vX.Y.Z tags.\nConsumers of these actions should pin to a floating tag (e.g. @v3 or @v3.17) or a specific tag (e.g. @v3.17.0), not to a Release object.\n\nTo verify what commit a floating tag resolves to:\n# Show the commit a tag points to\ngit ls-remote --tags https://github.com/MiguelRodo/actions \"refs/tags/v3\"\n# or, in a local clone:\ngit rev-list -n 1 refs/tags/v3\n\n\n\n\n\nPlease be respectful and constructive in all interactions. This project follows the Contributor Covenant code of conduct."
-  },
-  {
-    "objectID": "CONTRIBUTING.html#getting-started",
-    "href": "CONTRIBUTING.html#getting-started",
-    "title": "Contributing",
-    "section": "",
-    "text": "Fork the repository and create a feature branch from main.\nMake your changes following the guidelines below.\nOpen a pull request against main with a clear description of what changed and why."
-  },
-  {
-    "objectID": "CONTRIBUTING.html#development-guidelines",
-    "href": "CONTRIBUTING.html#development-guidelines",
-    "title": "Contributing",
-    "section": "",
-    "text": "Each action lives in its own subdirectory (e.g. prebuild-devcontainer/). The entry point is always action.yml.\n\nKeep all logic inside action.yml. Avoid adding separate shell scripts unless the complexity makes inline scripts unreadable.\nUse $GITHUB_OUTPUT (not ::set-output) for outputs and $GITHUB_ENV for inter-step environment variables.\nEvery new input must have a description and a required field. Provide a default for optional inputs.\nEvery new output must be declared in the outputs: block of action.yml.\n\n\n\n\nInline run: blocks are linted by actionlint (which delegates to shellcheck). Before submitting:\n\nEnsure your scripts pass shellcheck --shell=bash.\nPrefer [[ ... ]] over [ ... ] for conditionals in bash.\nQuote all variable expansions (e.g. \"$VAR\") unless word-splitting is intentional.\n\n\n\n\n\nEach action has its own README.md containing hand-written usage, permissions and operational guidance.\naction.yml is the canonical source for an action’s machine-readable name, description, inputs and outputs.\nAfter changing that metadata, regenerate the reference tables and action catalogues with:\npython3 scripts/generate-action-docs.py --write\nDo not hand-edit content inside action-inputs, action-outputs or action-catalogue marker blocks, or the matching top-level action .qmd page. Each action QMD is generated from its README. CI runs python3 scripts/generate-action-docs.py --check and fails when generated documentation is stale.\nKeep narrative guidance in the action README up to date when behaviour changes.\nThe root README.md is intentionally a concise catalogue rather than a second copy of each action’s documentation.\nComplete, copy-paste-ready workflow files live in the examples/ directory. Keep one canonical full workflow there and link to it from the action README instead of duplicating it.\n\n\n\n\nRepository-owned workflows under .github/workflows/ may receive privileged tokens, publish artifacts or enforce CI. Their third-party actions are therefore pinned to full immutable commit SHAs, with the corresponding release version retained as an inline comment. Dependabot updates these SHA pins monthly and groups routine GitHub Actions updates into one low-noise PR; updates still require the normal protected-branch CI before merge.\nPublished composite actions and copy-paste consumer examples may instead use readable major tags such as @v3. Those surfaces prioritize consumer compatibility and automatic patch uptake, while this repository’s own privileged execution path uses stricter immutable pins.\nactionlint is installed by scripts/install-actionlint.sh from a fixed release archive whose SHA-256 digest is pinned to the checksum published with that upstream release. It is updated manually when needed rather than through a separate recurring version-check workflow.\n\n\n\nReleases are managed by .github/workflows/publish-release.yml. Release requests use a repository_dispatch event so GitHub always loads the privileged workflow from the default branch, never from the commit being tagged.\nRequest a release with a token that can dispatch repository events:\ngh api --method POST repos/MiguelRodo/actions/dispatches --input - &lt;&lt;'JSON'\n{\"event_type\":\"release\",\"client_payload\":{\"version\":\"vX.Y.Z\"}}\nJSON\n\n\nThe workflow refuses to release a commit that is not on main:\n\nOnly repository_dispatch with event type release triggers publishing. Direct tag pushes do not trigger the trusted workflow.\nThe checked-out release commit is the default-branch SHA associated with the dispatch event and must be reachable from origin/main (scripts/check-release-ancestry.sh).\nAll required checks must have succeeded for that exact commit (scripts/check-required-ci.sh) before any tag is moved: actionlint/shellcheck, BATS, and the prebuild-devcontainer integration test.\nAn existing version tag is reusable only when it resolves to the validated release commit (scripts/check-release-tag.sh).\nFloating vX / vX.Y tags are updated last, only after ancestry, CI status and release creation have all passed, and are pinned to the validated commit.\n\nThe one-time .github/workflows/disable-legacy-release.yml migration disables the historical .github/workflows/release.yml workflow identity after this change reaches main. This prevents a tag pointing at an older commit from executing that commit’s obsolete tag-push workflow.\n\n\n\n\nSpecific tags (vX.Y.Z) are annotated tags and have an associated GitHub Release entry with auto-generated notes.\nFloating tags (vX, vX.Y) are lightweight tags that are force-updated on every release to point to the latest matching commit. They do not have their own GitHub Release entries — this is intentional. The GitHub Releases page only shows entries for specific vX.Y.Z tags.\nConsumers of these actions should pin to a floating tag (e.g. @v3 or @v3.17) or a specific tag (e.g. @v3.17.0), not to a Release object.\n\nTo verify what commit a floating tag resolves to:\n# Show the commit a tag points to\ngit ls-remote --tags https://github.com/MiguelRodo/actions \"refs/tags/v3\"\n# or, in a local clone:\ngit rev-list -n 1 refs/tags/v3"
-  },
-  {
-    "objectID": "CONTRIBUTING.html#code-of-conduct",
-    "href": "CONTRIBUTING.html#code-of-conduct",
-    "title": "Contributing",
-    "section": "",
-    "text": "Please be respectful and constructive in all interactions. This project follows the Contributor Covenant code of conduct."
-  },
-  {
     "objectID": "go-version-release.html",
     "href": "go-version-release.html",
     "title": "Go Version and Release",
@@ -273,111 +308,6 @@
     "text": "Debian publication history\nWhen APT publishing is enabled, the shared publisher requires Python 3.11+. It appends the versioned asset URL, package metadata, SHA-256 and source commit to archive.json and renders ARCHIVE.md in the APT repository. It refuses to overwrite a pool file with different bytes. The prune action independently checks the upstream asset before removing a package from APT.\n\nImmutable releases\nUse the pinned GoReleaser v2.20.6 with ordinary published releases. It creates a draft, uploads the configured assets and publishes the draft. Include every binary, archive, checksum and Debian package in that run. Keep Homebrew and Scoop configured as publishers. The moving Git aliases are separate refs and must never have their own immutable GitHub Releases.\nFor the first release after enabling immutability, inspect the release and compare the uploaded files with the build matrix. Check each architecture, checksums, the signed APT index and the tap and bucket updates. Older mutable releases remain mutable. A tag created before a failed build can be retried on the same commit while no immutable release exists.\nIf APT publication fails after publication, do not rebuild or replace release assets. In a clean checkout of the release tag, download the exact Debian assets into an empty dist/ with gh release download \"$TAG\" --pattern '*.deb' --dir dist. Check the expected file list and run gh release verify-asset \"$TAG\" \"$file\" for each immutable asset. Retry only the shared APT publisher with the original signing and repository inputs. Check aliases, Homebrew and Scoop independently before resuming updates. A defective published binary requires a new version."
   },
   {
-    "objectID": "r-version-release.html",
-    "href": "r-version-release.html",
-    "title": "R Version and Release",
-    "section": "",
-    "text": "Sets the version in an R DESCRIPTION file, builds the R package as a tarball, commits the version change, creates a versioned git tag, publishes a GitHub Release containing the .tar.gz package artifact, and updates the floating minor (vX.Y), major (vX) and latest tags.\nThis makes it convenient for users to install that specific version (e.g. using remotes::install_github() or similar)."
-  },
-  {
-    "objectID": "r-version-release.html#usage",
-    "href": "r-version-release.html#usage",
-    "title": "R Version and Release",
-    "section": "Usage",
-    "text": "Usage\nFor a manual run, either enter an exact version or choose a component to bump.\nname: R Version and Release\n\non:\n  push:\n    tags:\n      - 'v[0-9]+.[0-9]+.[0-9]+'\n  workflow_dispatch:\n    inputs:\n      version:\n        description: 'Exact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to bump a component.'\n        required: false\n        type: string\n      bump_type:\n        description: 'Component to bump. Choose none when entering an exact version.'\n        required: false\n        type: choice\n        default: none\n        options:\n          - none\n          - patch\n          - minor\n          - major\n      version_force:\n        description: 'Allow a non-sequential version, such as a downgrade or skipped increment.'\n        required: false\n        type: boolean\n        default: false\n\n# Serialize releases from all refs in this repository.\nconcurrency:\n  group: publish-release\n  queue: max\n\njobs:\n  release:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n      - uses: MiguelRodo/actions/r-version-release@v3\n        with:\n          github_token: ${{ secrets.GITHUB_TOKEN }}\n          version: ${{ inputs.version }}\n          bump_type: ${{ inputs.bump_type != 'none' && inputs.bump_type || '' }}\n          version_force: ${{ inputs.version_force }}\n\nRecovering a partial release\nA rerun checks out the original workflow commit. If the action pushed a separate version bump commit and its tag before publication failed, a rerun may miss that tag. Start a fresh manual run on the branch at the tagged commit and set version to the exact release version, leaving bump_type empty. If the branch has advanced, verify which commit the tag points to before retrying."
-  },
-  {
-    "objectID": "r-version-release.html#inputs",
-    "href": "r-version-release.html#inputs",
-    "title": "R Version and Release",
-    "section": "Inputs",
-    "text": "Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ngithub_token\nGitHub token used to publish the GitHub Release. Commits and tags are pushed with the credentials persisted by actions/checkout, not this token.\nYes\n—\n\n\nversion\nExact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to use bump_type.\nNo\n\"\"\n\n\nbump_type\nVersion component to bump: patch, minor, or major. Leave blank when version is set.\nNo\n\"\"\n\n\nversion_force\nSet true to allow non-sequential versions (e.g. downgrades or skipped increments).\nNo\nfalse"
-  },
-  {
-    "objectID": "r-version-release.html#outputs",
-    "href": "r-version-release.html#outputs",
-    "title": "R Version and Release",
-    "section": "Outputs",
-    "text": "Outputs\n\n\n\nOutput\nDescription\n\n\n\n\nversion\nReleased version without a leading v (e.g. 1.2.3).\n\n\ntag\nGit tag that was created (e.g. v1.2.3)."
-  },
-  {
-    "objectID": "r-version-release.html#how-it-works",
-    "href": "r-version-release.html#how-it-works",
-    "title": "R Version and Release",
-    "section": "How it works",
-    "text": "How it works\n\nTag push: the version comes from the pushed tag. DESCRIPTION must already contain that version; nothing is committed.\nManual run: supply version or bump_type. The version is written to DESCRIPTION, the package is built, and only then is the change committed and pushed, so a build failure leaves the branch untouched. If the checked-out commit already carries a vX.Y.Z tag, bump_type reuses that version instead of bumping again.\nFloating tags: vX.Y, vX and latest move only when the release is the highest vX.Y.Z tag in that minor line, that major line and overall respectively. The GitHub Release is marked as latest under the same rule, so a forced backport never moves them backwards.\nCheckout: use fetch-depth: 0. The action rejects shallow checkouts even on a first release. It also fails if origin has release tags that the checkout lacks. Commits and tags are pushed with the credentials that actions/checkout persists, so keep persist-credentials: true. The github_token input only publishes the GitHub Release; a PAT passed there does not let pushes bypass branch protection."
-  },
-  {
-    "objectID": "version-release.html",
-    "href": "version-release.html",
-    "title": "Version and Release",
-    "section": "",
-    "text": "A composite GitHub Action that:"
-  },
-  {
-    "objectID": "version-release.html#quick-start",
-    "href": "version-release.html#quick-start",
-    "title": "Version and Release",
-    "section": "Quick Start",
-    "text": "Quick Start\nCopy examples/version-release.yml into .github/workflows/version-release.yml and adjust the optional version inputs as needed."
-  },
-  {
-    "objectID": "version-release.html#permissions",
-    "href": "version-release.html#permissions",
-    "title": "Version and Release",
-    "section": "Permissions",
-    "text": "Permissions\nThe calling workflow needs the following permission:\n\n\n\n\n\n\n\nPermission\nWhy it is needed\n\n\n\n\ncontents: write\nPush version-bump commits, create/update tags, and publish the GitHub Release.\n\n\n\n# Serialize releases from all refs in this repository.\nconcurrency:\n  group: publish-release\n  queue: max\n\npermissions:\n  contents: write\nCheck out with fetch-depth: 0. The action rejects shallow checkouts even on a first release. It also fails if origin has release tags that the checkout lacks.\nCommits and tags are pushed with the credentials that actions/checkout persists, so keep its default persist-credentials: true. The github_token input is only used to create the GitHub Release; passing a PAT there does not let pushes bypass branch protection. To push with another identity, give that token to actions/checkout.\n\nVersion pinning: For stricter supply-chain security, pin to a specific commit SHA instead of a floating tag:\nuses: MiguelRodo/actions/version-release@&lt;full-commit-sha&gt;\n\n\nRecovering a partial release\nA rerun checks out the original workflow commit. If the action pushed a separate version bump commit and its tag before publication failed, a rerun may miss that tag. Start a fresh manual run on the branch at the tagged commit and set version to the exact release version, leaving bump_type empty. If the branch has advanced, verify which commit the tag points to before retrying."
-  },
-  {
-    "objectID": "version-release.html#inputs",
-    "href": "version-release.html#inputs",
-    "title": "Version and Release",
-    "section": "Inputs",
-    "text": "Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ngithub_token\nGitHub token used to create the GitHub Release. Commits and tags are pushed with the credentials persisted by actions/checkout, not this token.\nYes\n—\n\n\nversion\nExact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to use bump_type. Overridden per package by python_version or r_version.\nNo\n\"\"\n\n\nbump_type\nVersion component to bump: patch, minor, or major. Leave blank when version is set.\nNo\n\"\"\n\n\npython_version\nOptional exact Python version in X.Y.Z form; overrides version.\nNo\n\"\"\n\n\nr_version\nOptional exact R version in X.Y.Z or X.Y.Z.W form; overrides version.\nNo\n\"\"\n\n\nversion_force\nSet true to allow non-sequential versions (e.g. downgrades or skipped increments).\nNo\nfalse"
-  },
-  {
-    "objectID": "version-release.html#outputs",
-    "href": "version-release.html#outputs",
-    "title": "Version and Release",
-    "section": "Outputs",
-    "text": "Outputs\n\n\n\nOutput\nDescription\n\n\n\n\nversion\nReleased version without a leading v (e.g. 1.2.3).\n\n\ntag\nGit tag that was created (e.g. v1.2.3)."
-  },
-  {
-    "objectID": "version-release.html#how-it-works",
-    "href": "version-release.html#how-it-works",
-    "title": "Version and Release",
-    "section": "How it works",
-    "text": "How it works\n\nTrigger: tag push (v*)\nThe version is taken directly from the pushed tag (e.g. v1.2.3 → 1.2.3). The version and bump_type inputs are ignored. Nothing is committed: pyproject.toml and DESCRIPTION, when present, must already contain the tag version, otherwise the run fails before tagging or releasing.\n\n\nTrigger: workflow_dispatch\nExactly one of the following must be supplied:\n\nversion — use an explicit version (e.g. 1.2.3).\nbump_type — derive the new version by bumping the most recent semver git tag. If the checked-out commit already carries a vX.Y.Z tag, that version is reused instead of bumping again.\n\nThe resolved release version is written to pyproject.toml and DESCRIPTION. The python_version (X.Y.Z) and r_version (X.Y.Z or X.Y.Z.W) inputs override it for their respective packages.\n\n\nVersion precedence (per package, manual runs)\n\n\n\nPriority\nSource\n\n\n\n\n1 (highest)\npython_version / r_version input\n\n\n2\nThe release version (from version or bump_type)\n\n\n\n\n\nFloating tags\nvX.Y, vX and latest move to the new release only when it is the highest vX.Y.Z tag in that minor line, that major line and overall respectively. The GitHub Release is marked as latest under the same rule. A forced backport such as v1.4.1 after v2.0.0 therefore moves v1.4 (and v1 if it is the newest 1.x release) but leaves latest on v2.0.0."
-  },
-  {
-    "objectID": "SECURITY.html",
-    "href": "SECURITY.html",
-    "title": "Security Policy",
-    "section": "",
-    "text": "Security fixes are applied to the latest release only. We recommend always using the most recent tag.\n\n\n\nVersion\nSupported\n\n\n\n\nLatest (v3)\n✅\n\n\nOlder major versions\n❌\n\n\n\n\n\n\nPlease do not open a public GitHub issue for security vulnerabilities.\nReport vulnerabilities by using GitHub’s private vulnerability reporting:\n\nGo to the Security tab of this repository.\nClick Report a vulnerability.\nFill in the details and submit.\n\nYou can expect an initial response within 72 hours. If a fix is warranted, a patched release will be published and you will be credited in the release notes (unless you prefer to remain anonymous).\n\n\n\n\n\nEach action documents the minimum token scopes it requires. Never grant broader scopes than necessary:\n\nprebuild-devcontainer — contents: write, packages: write\nversion-release — contents: write\npublish-quarto-site — contents: write, pages: write\n\n\n\n\nFloating tags (e.g. @v3) are convenient but can be updated at any time. For environments with strict supply-chain requirements, pin to a specific commit SHA:\nuses: MiguelRodo/actions/prebuild-devcontainer@&lt;full-commit-sha&gt;\nFind the SHA for any release on the Releases page or by running:\ngit ls-remote https://github.com/MiguelRodo/actions refs/tags/v3"
-  },
-  {
-    "objectID": "SECURITY.html#supported-versions",
-    "href": "SECURITY.html#supported-versions",
-    "title": "Security Policy",
-    "section": "",
-    "text": "Security fixes are applied to the latest release only. We recommend always using the most recent tag.\n\n\n\nVersion\nSupported\n\n\n\n\nLatest (v3)\n✅\n\n\nOlder major versions\n❌"
-  },
-  {
-    "objectID": "SECURITY.html#reporting-a-vulnerability",
-    "href": "SECURITY.html#reporting-a-vulnerability",
-    "title": "Security Policy",
-    "section": "",
-    "text": "Please do not open a public GitHub issue for security vulnerabilities.\nReport vulnerabilities by using GitHub’s private vulnerability reporting:\n\nGo to the Security tab of this repository.\nClick Report a vulnerability.\nFill in the details and submit.\n\nYou can expect an initial response within 72 hours. If a fix is warranted, a patched release will be published and you will be credited in the release notes (unless you prefer to remain anonymous)."
-  },
-  {
-    "objectID": "SECURITY.html#security-considerations-for-users",
-    "href": "SECURITY.html#security-considerations-for-users",
-    "title": "Security Policy",
-    "section": "",
-    "text": "Each action documents the minimum token scopes it requires. Never grant broader scopes than necessary:\n\nprebuild-devcontainer — contents: write, packages: write\nversion-release — contents: write\npublish-quarto-site — contents: write, pages: write\n\n\n\n\nFloating tags (e.g. @v3) are convenient but can be updated at any time. For environments with strict supply-chain requirements, pin to a specific commit SHA:\nuses: MiguelRodo/actions/prebuild-devcontainer@&lt;full-commit-sha&gt;\nFind the SHA for any release on the Releases page or by running:\ngit ls-remote https://github.com/MiguelRodo/actions refs/tags/v3"
-  },
-  {
     "objectID": "index.html",
     "href": "index.html",
     "title": "Custom GitHub Actions",
@@ -427,6 +357,125 @@
     "text": "Releasing\nRequest a release using the repository dispatch instructions. The workflow runs from the default branch and checks the release commit before creating tags. Pushing a tag does not start this workflow."
   },
   {
+    "objectID": "prebuild-devcontainer.html",
+    "href": "prebuild-devcontainer.html",
+    "title": "Pre-build Dev Container",
+    "section": "",
+    "text": "Pre-build Dev Container is a composite GitHub Action that speeds up Dev Container startup times. It builds your .devcontainer/Dockerfile using intelligent caching, tags it with a specified version (or automatically bumps the version), pushes it to a container registry, and optionally generates a prebuild/devcontainer.json for instant loads."
+  },
+  {
+    "objectID": "prebuild-devcontainer.html#quick-start",
+    "href": "prebuild-devcontainer.html#quick-start",
+    "title": "Pre-build Dev Container",
+    "section": "Quick Start",
+    "text": "Quick Start\nCopy examples/prebuild-devcontainer.yml into .github/workflows/prebuild-devcontainer.yml. It supports tag-triggered builds plus manual version or bump_type releases."
+  },
+  {
+    "objectID": "prebuild-devcontainer.html#outputs",
+    "href": "prebuild-devcontainer.html#outputs",
+    "title": "Pre-build Dev Container",
+    "section": "Outputs",
+    "text": "Outputs\n\n\n\n\n\n\n\nOutput\nDescription\n\n\n\n\nimage_name\nFull image name without tag (e.g. ‘ghcr.io/owner/repo-main’).\n\n\nimage_tag\nPrimary image tag that was built and pushed (e.g. ‘v1.2.3’).\n\n\nimage_ref\nFull image reference including tag (e.g. ‘ghcr.io/owner/repo-main:v1.2.3’).\n\n\nalias_tags\nComma-separated list of SemVer alias tags that were also pushed (e.g. ‘v1.2,v1’)."
+  },
+  {
+    "objectID": "prebuild-devcontainer.html#permissions",
+    "href": "prebuild-devcontainer.html#permissions",
+    "title": "Pre-build Dev Container",
+    "section": "Permissions",
+    "text": "Permissions\nThe calling workflow needs the following permissions:\n\n\n\n\n\n\n\nPermission\nWhy it is needed\n\n\n\n\ncontents: write\nPush the updated prebuild/devcontainer.json back to the repository.\n\n\npackages: write\nPush the built container image to the GitHub Container Registry (GHCR) and query packages for version checks.\n\n\n\npermissions:\n  contents: write\n  packages: write\n\nVersion pinning: For stricter supply-chain security, pin to a specific commit SHA instead of a floating tag:\nuses: MiguelRodo/actions/prebuild-devcontainer@&lt;full-commit-sha&gt;"
+  },
+  {
+    "objectID": "prebuild-devcontainer.html#inputs",
+    "href": "prebuild-devcontainer.html#inputs",
+    "title": "Pre-build Dev Container",
+    "section": "Inputs",
+    "text": "Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ngithub_token\nToken for logging into the container registry and pushing commits.\nYes\n—\n\n\ntarget_branch\nBranch to use for image naming and pushing. Overrides the triggering branch or tag prefix if provided.\nNo\n\"\"\n\n\nno_cache\nDisable Docker cache during build (true/false).\nNo\nfalse\n\n\ncreate_prebuild_json\nGenerate, commit, and push the prebuild devcontainer.json (true/false).\nNo\nfalse\n\n\ndevcontainer_path\nPath to the .devcontainer directory, relative to the repo root.\nNo\n.devcontainer\n\n\nimage_name\nFull image name without tag (e.g. ‘ghcr.io/myorg/myimage’). Defaults to ‘{registry}/{repo}-{branch}’.\nNo\n\"\"\n\n\nregistry\nContainer registry URL.\nNo\nghcr.io\n\n\nregistry_username\nUsername for registry login. Defaults to the repository owner.\nNo\n\"\"\n\n\nversion_force\nWhen ‘true’, skip the version progression check and push the specified version as-is, even if it is more than one increment ahead of (or behind) the previous image version.\nNo\nfalse\n\n\nversion\nExact version to set (e.g. v1.2.3 or main-v1.2.3). Cannot be set together with bump_type. Whitespace is ignored and case is insensitive.\nNo\n\"\"\n\n\nbump_type\nVersion component to bump (major | minor | patch). Cannot be set together with version. Whitespace is ignored and case is insensitive.\nNo\n\"\"\n\n\ninject_build_info\nInject imageVersion into the MiguelRodo/DevContainerFeatures/build-info feature if it is present in devcontainer.json (true/false).\nNo\ntrue"
+  },
+  {
+    "objectID": "prebuild-devcontainer.html#intelligent-caching",
+    "href": "prebuild-devcontainer.html#intelligent-caching",
+    "title": "Pre-build Dev Container",
+    "section": "Intelligent Caching",
+    "text": "Intelligent Caching\nTo drastically reduce build times, this action automatically identifies the best layer cache to pull from your container registry. It falls back gracefully in the following order:\n\nThe latest tag.\nThe immediately preceding SemVer tag (if bumping or providing a new version).\nThe most recently created tag in the registry."
+  },
+  {
+    "objectID": "prebuild-devcontainer.html#image-name-and-tag-triggered-builds",
+    "href": "prebuild-devcontainer.html#image-name-and-tag-triggered-builds",
+    "title": "Pre-build Dev Container",
+    "section": "Image name and tag-triggered builds",
+    "text": "Image name and tag-triggered builds\nThe image is {registry}/{owner}/{repo}-{branch} unless image_name is set. The branch is target_branch, otherwise the triggering branch. For a tag push without target_branch or image_name:\n\n\n\nPushed tag\nImage\nPrimary tag\n\n\n\n\nvX.Y.Z (e.g. v1.2.3)\n…-main\nv1.2.3\n\n\n{branch}-vX.Y.Z (e.g. python-v1.0.0)\n…-python\nv1.0.0\n\n\n\nPlain version tags always target a branch named main, even if the repository has a different default branch. For a branch such as master, push master-v1.2.3. Use a **-v* tag filter for branch names containing slashes. The image suffix replaces each slash with a hyphen.\nThe tagged commit must be on that branch. Otherwise the build stops before anything is published, so a tag on another branch’s commit cannot overwrite that branch’s image. To publish a different branch, run the workflow manually with target_branch."
+  },
+  {
+    "objectID": "prebuild-devcontainer.html#serialize-publishes",
+    "href": "prebuild-devcontainer.html#serialize-publishes",
+    "title": "Pre-build Dev Container",
+    "section": "Serialize publishes",
+    "text": "Serialize publishes\nUse the same job concurrency group for every workflow that publishes to the same image in this repository. The action reads the registry before building. Overlapping runs can both decide to move an alias and the older release can finish last. Include manual runs and tag pushes in the same queue.\njobs:\n  build:\n    concurrency:\n      group: prebuild-devcontainer\n      queue: max\n    runs-on: ubuntu-latest\n    # Add checkout and prebuild steps here.\nGitHub scopes concurrency groups to a repository. If multiple repositories publish the same image, coordinate them through one publishing workflow."
+  },
+  {
+    "objectID": "prebuild-devcontainer.html#semver-alias-tags",
+    "href": "prebuild-devcontainer.html#semver-alias-tags",
+    "title": "Pre-build Dev Container",
+    "section": "SemVer Alias Tags",
+    "text": "SemVer Alias Tags\nA release tag also moves alias tags so callers can pin a patch (v1.2.3), minor (v1.2) or major (v1) version:\n\n\n\n\n\n\n\nPrimary tag\nAlias tags created\n\n\n\n\nvX.Y.Z (e.g. v1.2.3)\nv1.2, v1 and latest\n\n\n{prefix}-vX.Y.Z (e.g. main-v1.2.3 set through version)\nmain-v1.2, main-v1 and latest\n\n\nAny other format (e.g. v2.0.0-rc1)\n(none)\n\n\n\nMajor and minor aliases compare releases with the same prefix. The shared latest tag compares full releases across all prefixes on the image. For example, a forced v1.17.1 after v1.18.0 moves v1.17 but leaves v1 and latest on v1.18.0."
+  },
+  {
+    "objectID": "prebuild-devcontainer.html#version-progression-check",
+    "href": "prebuild-devcontainer.html#version-progression-check",
+    "title": "Pre-build Dev Container",
+    "section": "Version Progression Check",
+    "text": "Version Progression Check\nWhen the image tag is a SemVer tag, the action queries the registry for existing image versions and verifies that the new version is exactly one major, minor, or patch increment ahead of the previous one. This prevents accidental large version jumps or downgrades.\nThe check is automatically skipped when:\n\nThe tag is not a SemVer tag (e.g., latest).\nNo previous image exists in the registry yet.\n\nSet version_force: 'true' to bypass the check entirely.\nThe action reads all GHCR version pages or uses skopeo list-tags for other registries. Failed reads and invalid responses stop the build, even with version_force. Two initial GHCR 404 responses or a registry reporting an unknown repository are treated as a new package. Bumps start from v0.0.0 when there are no full unprefixed releases."
+  },
+  {
+    "objectID": "prebuild-devcontainer.html#examples",
+    "href": "prebuild-devcontainer.html#examples",
+    "title": "Pre-build Dev Container",
+    "section": "Examples",
+    "text": "Examples\n\nBump version automatically\nThe action can calculate the next version from the newest unprefixed release tag already in the container registry.\n      - name: Run Dev Container Prebuild\n        uses: MiguelRodo/actions/prebuild-devcontainer@v3\n        with:\n          github_token: ${{ secrets.GITHUB_TOKEN }}\n          bump_type: 'patch' # Will increment v1.2.3 to v1.2.4\n\n\nManual trigger with an exact version\n      - name: Run Dev Container Prebuild\n        uses: MiguelRodo/actions/prebuild-devcontainer@v3\n        with:\n          github_token: ${{ secrets.GITHUB_TOKEN }}\n          version: 'v2.0.0'\n\n\nCustom image name\n      - name: Run Dev Container Prebuild\n        uses: MiguelRodo/actions/prebuild-devcontainer@v3\n        with:\n          github_token: ${{ secrets.GITHUB_TOKEN }}\n          image_name: 'ghcr.io/myorg/my-devcontainer'\n\n\nNon-default devcontainer path\n      - name: Run Dev Container Prebuild\n        uses: MiguelRodo/actions/prebuild-devcontainer@v3\n        with:\n          github_token: ${{ secrets.GITHUB_TOKEN }}\n          devcontainer_path: 'src/.devcontainer'\n\n\nUsing a non-GitHub container registry\nWhen using a custom image_name, the registry input is only used for login—it is not automatically prepended to the image name. Ensure they match.\n      - name: Run Dev Container Prebuild\n        uses: MiguelRodo/actions/prebuild-devcontainer@v3\n        with:\n          github_token: ${{ secrets.REGISTRY_TOKEN }}\n          registry: 'registry.example.com'\n          registry_username: 'my-username'\n          image_name: '[registry.example.com/myorg/my-devcontainer](https://registry.example.com/myorg/my-devcontainer)'"
+  },
+  {
+    "objectID": "prebuild-devcontainer.html#smart-metadata-injection-build-info",
+    "href": "prebuild-devcontainer.html#smart-metadata-injection-build-info",
+    "title": "Pre-build Dev Container",
+    "section": "Smart Metadata Injection (build-info)",
+    "text": "Smart Metadata Injection (build-info)\nThis Action features native integration with the ghcr.io/MiguelRodo/DevContainerFeatures/build-info devcontainer feature.\nWhen inject_build_info is true (the default), the Action safely parses your .devcontainer/devcontainer.json. If it detects that you have included the build-info feature, it temporarily injects the dynamically calculated imageVersion into the configuration directly prior to the build.\nThis provides the command /usr/local/bin/container-info inside the container, which outputs the build details in this format:\n--------------------------------------------------\n🚀 DevContainer Release Information\n--------------------------------------------------\nVersion: v1.2.3\nBuilt On: 2026-06-12T14:36:22Z\n--------------------------------------------------\nNote that the devcontainer.json file is reverted to its state when the imageVersion option was not injected, immediately after the build."
+  },
+  {
+    "objectID": "r-version-release.html",
+    "href": "r-version-release.html",
+    "title": "R Version and Release",
+    "section": "",
+    "text": "Sets the version in an R DESCRIPTION file, builds the R package as a tarball, commits the version change, creates a versioned git tag, publishes a GitHub Release containing the .tar.gz package artifact, and updates the floating minor (vX.Y), major (vX) and latest tags.\nThis makes it convenient for users to install that specific version (e.g. using remotes::install_github() or similar)."
+  },
+  {
+    "objectID": "r-version-release.html#usage",
+    "href": "r-version-release.html#usage",
+    "title": "R Version and Release",
+    "section": "Usage",
+    "text": "Usage\nFor a manual run, either enter an exact version or choose a component to bump.\nname: R Version and Release\n\non:\n  push:\n    tags:\n      - 'v[0-9]+.[0-9]+.[0-9]+'\n  workflow_dispatch:\n    inputs:\n      version:\n        description: 'Exact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to bump a component.'\n        required: false\n        type: string\n      bump_type:\n        description: 'Component to bump. Choose none when entering an exact version.'\n        required: false\n        type: choice\n        default: none\n        options:\n          - none\n          - patch\n          - minor\n          - major\n      version_force:\n        description: 'Allow a non-sequential version, such as a downgrade or skipped increment.'\n        required: false\n        type: boolean\n        default: false\n\n# Serialize releases from all refs in this repository.\nconcurrency:\n  group: publish-release\n  queue: max\n\njobs:\n  release:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n      - uses: MiguelRodo/actions/r-version-release@v3\n        with:\n          github_token: ${{ secrets.GITHUB_TOKEN }}\n          version: ${{ inputs.version }}\n          bump_type: ${{ inputs.bump_type != 'none' && inputs.bump_type || '' }}\n          version_force: ${{ inputs.version_force }}\n\nRecovering a partial release\nA rerun checks out the original workflow commit. If the action pushed a separate version bump commit and its tag before publication failed, a rerun may miss that tag. Start a fresh manual run on the branch at the tagged commit and set version to the exact release version, leaving bump_type empty. If the branch has advanced, verify which commit the tag points to before retrying."
+  },
+  {
+    "objectID": "r-version-release.html#inputs",
+    "href": "r-version-release.html#inputs",
+    "title": "R Version and Release",
+    "section": "Inputs",
+    "text": "Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ngithub_token\nGitHub token used to publish the GitHub Release. Commits and tags are pushed with the credentials persisted by actions/checkout, not this token.\nYes\n—\n\n\nversion\nExact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to use bump_type.\nNo\n\"\"\n\n\nbump_type\nVersion component to bump: patch, minor, or major. Leave blank when version is set.\nNo\n\"\"\n\n\nversion_force\nSet true to allow non-sequential versions (e.g. downgrades or skipped increments).\nNo\nfalse"
+  },
+  {
+    "objectID": "r-version-release.html#outputs",
+    "href": "r-version-release.html#outputs",
+    "title": "R Version and Release",
+    "section": "Outputs",
+    "text": "Outputs\n\n\n\nOutput\nDescription\n\n\n\n\nversion\nReleased version without a leading v (e.g. 1.2.3).\n\n\ntag\nGit tag that was created (e.g. v1.2.3)."
+  },
+  {
+    "objectID": "r-version-release.html#how-it-works",
+    "href": "r-version-release.html#how-it-works",
+    "title": "R Version and Release",
+    "section": "How it works",
+    "text": "How it works\n\nTag push: the version comes from the pushed tag. DESCRIPTION must already contain that version; nothing is committed.\nManual run: supply version or bump_type. The version is written to DESCRIPTION, the package is built, and only then is the change committed and pushed, so a build failure leaves the branch untouched. If the checked-out commit already carries a vX.Y.Z tag, bump_type reuses that version instead of bumping again.\nFloating tags: vX.Y, vX and latest move only when the release is the highest vX.Y.Z tag in that minor line, that major line and overall respectively. The GitHub Release is marked as latest under the same rule, so a forced backport never moves them backwards.\nCheckout: use fetch-depth: 0. The action rejects shallow checkouts even on a first release. It also fails if origin has release tags that the checkout lacks. Commits and tags are pushed with the credentials that actions/checkout persists, so keep persist-credentials: true. The github_token input only publishes the GitHub Release; a PAT passed there does not let pushes bypass branch protection."
+  },
+  {
     "objectID": "publish-quarto-site.html",
     "href": "publish-quarto-site.html",
     "title": "Publish Quarto Site",
@@ -474,54 +523,5 @@
     "title": "Publish Quarto Site",
     "section": "🐞 Troubleshooting",
     "text": "🐞 Troubleshooting\n\nPermission denied pushing to gh-pages: Ensure the calling workflow has permissions: contents: write (and pages: write if using GitHub Pages deployments).\nQuarto render errors: The action delegates rendering entirely to quarto-dev/quarto-actions/publish. Consult the quarto-actions documentation for render-related issues."
-  },
-  {
-    "objectID": "apt-repo-prune.html",
-    "href": "apt-repo-prune.html",
-    "title": "Prune APT Repository",
-    "section": "",
-    "text": "Composite action for pruning superseded .deb package versions from a GitHub-hosted apt repository. The action rewrites the full Git history of the target repository so that removed binaries are no longer reachable from any commit—not just the tip—then regenerates the apt metadata and force-pushes the result. GitHub may retain unreachable objects for some time (for example through forks, pull request refs or cached views), so do not rely on pruning to remove sensitive content.\nThe action is designed for repositories that are managed by the go-version-release action in this repository; it validates the expected pool/main/ and dists/stable/ structure before proceeding."
-  },
-  {
-    "objectID": "apt-repo-prune.html#archive-requirements",
-    "href": "apt-repo-prune.html#archive-requirements",
-    "title": "Prune APT Repository",
-    "section": "Archive requirements",
-    "text": "Archive requirements\nBefore upgrading, add archive_repositories to the caller. Map each Debian package name to the GitHub repository that publishes it. Keep the original asset filename in APT. Select an action commit that includes this check. Older pins do not enforce it.\nFor every removal candidate, the action looks up the published vX.Y.Z release, ignoring the Debian epoch and revision when choosing the release tag. It downloads the uploaded asset with the exact same filename and compares the SHA-256 of its bytes against the local package. This checks the entire file, including its package metadata and architecture. It also checks the Git history for different contents under the same path.\nIf any check fails, the whole run fails before the rewrite. Every package stays in place. Check the named asset and restore a missing upstream release or add the package version to keep while investigating. A successful check proves availability at prune time. Protect upstream assets against future deletion separately.\nThe GitHub CLI reads releases using the workflow’s GitHub token. Public upstream releases are supported. If a release is inaccessible the run stops. An empty plan still checks that the map is present and well formed, but makes no release requests."
-  },
-  {
-    "objectID": "apt-repo-prune.html#usage",
-    "href": "apt-repo-prune.html#usage",
-    "title": "Prune APT Repository",
-    "section": "Usage",
-    "text": "Usage\n\nWith an encrypted GPG signing key\nname: Prune APT Repository\n\non:\n  workflow_dispatch:\n    inputs:\n      retention:\n        description: 'Versions to retain for each package and architecture.'\n        required: false\n        type: choice\n        default: latest-per-major\n        options:\n          - latest-per-major\n          - latest-per-minor\n          - latest\n  schedule:\n    - cron: '0 3 * * 0'   # weekly on Sunday at 03:00 UTC\n\njobs:\n  prune:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    steps:\n      - uses: MiguelRodo/actions/apt-repo-prune@&lt;reviewed-v4-commit-sha&gt;\n        with:\n          token: ${{ secrets.GITHUB_TOKEN }}\n          archive_repositories: |\n            pj=MiguelRodo/pj\n            projects=MiguelRodo/github-projects-skill\n            repos=MiguelRodo/repos\n            setupmjr=MiguelRodo/setupmjr\n          retention: ${{ inputs.retention || 'latest-per-major' }}\n          # Optional: versions that consumers pin and must never be pruned.\n          keep: |\n            setupmjr=0.10.0\n          apt_signing_key: ${{ secrets.APT_SIGNING_KEY }}\n          apt_signing_key_passphrase: ${{ secrets.APT_SIGNING_KEY_PASSPHRASE }}\n\n\nWith an unencrypted GPG signing key (no passphrase)\nname: Prune APT Repository\n\non:\n  workflow_dispatch:\n    inputs:\n      retention:\n        description: 'Versions to retain for each package and architecture.'\n        required: false\n        type: choice\n        default: latest-per-major\n        options:\n          - latest-per-major\n          - latest-per-minor\n          - latest\n  schedule:\n    - cron: '0 3 * * 0'   # weekly on Sunday at 03:00 UTC\n\njobs:\n  prune:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    steps:\n      - uses: MiguelRodo/actions/apt-repo-prune@&lt;reviewed-v4-commit-sha&gt;\n        with:\n          token: ${{ secrets.GITHUB_TOKEN }}\n          archive_repositories: |\n            pj=MiguelRodo/pj\n            projects=MiguelRodo/github-projects-skill\n            repos=MiguelRodo/repos\n            setupmjr=MiguelRodo/setupmjr\n          retention: ${{ inputs.retention || 'latest-per-major' }}\n          apt_signing_key: ${{ secrets.APT_SIGNING_KEY }}\n          # apt_signing_key_passphrase is omitted — unencrypted keys do not need it"
-  },
-  {
-    "objectID": "apt-repo-prune.html#inputs",
-    "href": "apt-repo-prune.html#inputs",
-    "title": "Prune APT Repository",
-    "section": "Inputs",
-    "text": "Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ntoken\nGitHub token with contents: write permission on the current repository.\nYes\n—\n\n\nretention\nVersion retention policy (case-insensitive). ‘latest’ – keep only the newest version per (package, arch) pair. ‘latest-per-minor’ – keep the highest patch release for each major.minor series. ‘latest-per-major’ (default) – keep the highest minor.patch release for each major series.\nNo\nlatest-per-major\n\n\nkeep\nOptional newline- or comma-separated package=version entries that are never pruned (for example versions pinned by consumers). Versions must match the package’s Debian Version field exactly, including any epoch.\nNo\n\"\"\n\n\narchive_repositories\nUpstream GitHub Releases for each Debian package, one package=owner/repository per line. Pruning stops if any removal candidate lacks a verified archive.\nYes\n—\n\n\napt_signing_key\nOptional ASCII-armored GPG private key for signing the regenerated apt metadata. Required when the repository already has InRelease or Release.gpg; the prune fails rather than publish unsigned metadata for a signed repository.\nNo\n\"\"\n\n\napt_signing_key_passphrase\nOptional passphrase for apt_signing_key.\nNo\n\"\""
-  },
-  {
-    "objectID": "apt-repo-prune.html#how-it-works",
-    "href": "apt-repo-prune.html#how-it-works",
-    "title": "Prune APT Repository",
-    "section": "How it works",
-    "text": "How it works\n\nClone – The current repository is cloned with its full history using the provided token for authentication.\nValidate structure – The action checks that pool/main/ and dists/stable/ exist (the layout produced by go-version-release).\nSelect files to remove – scripts/apt-prune-select-versions.sh reads every .deb file via dpkg-deb, groups versions by (package, arch), and outputs the relative paths of files that fall outside the retention window. Versions listed in keep are skipped entirely: they are never removed and do not count towards retention.\nVerify archives – Validate the repository map. If the plan is empty, exit without downloads or signing. Otherwise check every candidate against the mapped upstream release and its Git history.\nCheck signing – Stop before rewriting history if the repository already has dists/stable/InRelease or Release.gpg and no apt_signing_key was supplied.\nRewrite history – git filter-repo removes the selected files from every commit, including the root commit when it contains target files (which will change the root commit SHA).\nRegenerate metadata – Packages, Packages.gz, and Release are rebuilt from the remaining .deb files. When apt_signing_key is supplied, InRelease (clearsigned) and Release.gpg (detached signature) are also regenerated.\nForce-push with a lease – The rewritten history is pushed to the repository’s default branch with --force-with-lease against the commit that was cloned. If another workflow publishes a package in the meantime the push is rejected and the run fails without discarding that package; run the prune again afterwards."
-  },
-  {
-    "objectID": "apt-repo-prune.html#notes",
-    "href": "apt-repo-prune.html#notes",
-    "title": "Prune APT Repository",
-    "section": "Notes",
-    "text": "Notes\n\nThe action requires gh, jq, sha256sum, dpkg-deb, dpkg-scanpackages, and apt-ftparchive to be available on the runner. These are pre-installed on ubuntu-latest.\ngit-filter-repo is installed automatically via pip if it is not already present.\nOnly .deb files with plain X.Y.Z upstream versions are considered, optionally with an epoch (1:2.0.0) and a Debian revision starting with a digit (2.0.0-1). Other versions, such as 2.0.0-rc1, are left untouched. Versions are compared with dpkg --compare-versions including the epoch; the epoch is ignored only when grouping versions into major or minor series.\nkeep entries are package=version, separated by newlines or commas, and apply to every architecture. The version must match the package’s Version field exactly, including any epoch.\nEach package architecture is evaluated independently, so you can have amd64 at version 2.1.0 while arm64 is still at 2.0.0 and both will be treated separately."
-  },
-  {
-    "objectID": "apt-repo-prune.html#recovering-older-packages",
-    "href": "apt-repo-prune.html#recovering-older-packages",
-    "title": "Prune APT Repository",
-    "section": "Recovering older packages",
-    "text": "Recovering older packages\nThe publisher records the package, version, architecture, upstream tag and source commit, file size and SHA-256 in archive.json. A publication starts as unverified. Before rewriting history, pruning appends a verified observation for each package whose upstream bytes it checked, including older packages without a publication record. The action regenerates ARCHIVE.md in the same push. Keep both files in the repository. Before recording a package, the action checks its path, package name, version, architecture, size and digest against the same entry in the APT index. Both paths require Python 3.11 or newer. A corrupt ledger or a conflicting published digest stops the push.\nTo restore a package, select the verified entry for the exact version and architecture in a trusted checkout. Download its versioned asset and compare its SHA-256 with that entry before installing it. A mutable release can change or disappear after verification. The ledger records evidence and cannot restore missing bytes on its own."
   }
 ]
