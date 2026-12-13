@@ -10,7 +10,7 @@ branding:
 
 inputs:
   github_token:
-    description: "GitHub token for pushing tags and publishing releases."
+    description: "GitHub token for publishing the GitHub Release and default apt_repo_token; pushes to this repository use the checkout credentials."
     required: true
   apt_repo_token:
     description: "Token with write access to apt_repo; defaults to github_token."
@@ -40,6 +40,10 @@ inputs:
     description: "Rust toolchain to install (e.g. stable or 1.80.0)."
     required: false
     default: "stable"
+  cargo_deb_version:
+    description: "cargo-deb version to install with cargo install --locked."
+    required: false
+    default: "3.8.0"
   apt_repo:
     description: "APT target repository as owner/name; leave blank to skip APT publishing."
     required: false
@@ -89,30 +93,50 @@ runs:
         VERSION_FORCE: ${{ inputs.version_force || 'false' }}
       run: bash "$GITHUB_ACTION_PATH/../scripts/check-release-progression.sh" "$NEW_VERSION" "$VERSION_FORCE"
 
-    - name: Update Cargo.toml version
-      shell: bash
-      env:
-        NEW_VERSION: ${{ steps.get_version.outputs.version }}
-      run: |
-        bash "$GITHUB_ACTION_PATH/../scripts/update-cargo-version.sh" "$NEW_VERSION" Cargo.toml
-        if git diff --quiet Cargo.toml; then
-          echo "No Cargo.toml version change to commit."
-        else
-          git add Cargo.toml
-          git commit -m "chore: bump version to ${NEW_VERSION}"
-          git push
-        fi
-
     - name: Setup Rust
       uses: dtolnay/rust-toolchain@d1031067263f94b142dd6c0ce24c5eb9d02d52a0 # master
       with:
         toolchain: ${{ inputs.rust_version || 'stable' }}
 
+    - name: Update Cargo version
+      shell: bash
+      env:
+        NEW_VERSION: ${{ steps.get_version.outputs.version }}
+        TAG: ${{ steps.get_version.outputs.tag }}
+      run: |
+        bash "$GITHUB_ACTION_PATH/../scripts/update-cargo-version.sh" "$NEW_VERSION" Cargo.toml
+        if [ -f Cargo.lock ]; then
+          # Refresh only workspace package entries so the tagged commit builds with --locked.
+          cargo update --workspace
+        fi
+        if [ "${GITHUB_REF_TYPE:-}" = "tag" ] && ! git diff --quiet -- Cargo.toml Cargo.lock; then
+          echo "Error: ${TAG} was pushed with Cargo.toml or Cargo.lock not at version ${NEW_VERSION}. Commit the version bump (including Cargo.lock) before tagging, or release with workflow_dispatch from a branch." >&2
+          exit 1
+        fi
+
     - name: Build Debian packages
       shell: bash
+      env:
+        CARGO_DEB_VERSION: ${{ inputs.cargo_deb_version }}
       run: |
-        cargo install cargo-deb
+        cargo install cargo-deb --version "$CARGO_DEB_VERSION" --locked
         cargo deb --output dist/
+
+    - name: Commit and push Cargo version bump
+      shell: bash
+      env:
+        NEW_VERSION: ${{ steps.get_version.outputs.version }}
+      run: |
+        if git diff --quiet -- Cargo.toml Cargo.lock; then
+          echo "No Cargo version change to commit."
+        else
+          git add Cargo.toml
+          if git ls-files --error-unmatch Cargo.lock >/dev/null 2>&1; then
+            git add Cargo.lock
+          fi
+          git commit -m "chore: bump version to ${NEW_VERSION}"
+          git push
+        fi
 
     - name: Create or verify base tag
       shell: bash
