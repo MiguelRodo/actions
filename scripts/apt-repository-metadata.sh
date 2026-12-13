@@ -43,8 +43,10 @@ apt_repository_setup_signing() {
 
   if [[ -n "${APT_SIGNING_KEY_PASSPHRASE:-}" ]]; then
     GPG_PASSPHRASE_FILE="$APT_SIGNING_DIR/passphrase"
-    chmod 600 "$GPG_PASSPHRASE_FILE"
-    printf '%s' "$APT_SIGNING_KEY_PASSPHRASE" > "$GPG_PASSPHRASE_FILE"
+    (
+      umask 077
+      printf '%s' "$APT_SIGNING_KEY_PASSPHRASE" > "$GPG_PASSPHRASE_FILE"
+    )
   fi
 }
 
