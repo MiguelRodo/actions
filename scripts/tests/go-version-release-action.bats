@@ -17,3 +17,10 @@ ACTION_FILE="$ROOT_DIR/go-version-release/action.yml"
   ! grep -Fq 'Publish Scoop manifest' "$ACTION_FILE"
   ! grep -Fq 'Publish Homebrew formula' "$ACTION_FILE"
 }
+
+@test "go-version-release pins the GoReleaser binary through an input" {
+  run grep -A 3 "goreleaser_version:" "$ACTION_FILE"
+  [ "$status" -eq 0 ]
+  [[ "$output" =~ default:\ \"v2\.[0-9]+\.[0-9]+\" ]]
+  grep -Fq 'version: ${{ inputs.goreleaser_version }}' "$ACTION_FILE"
+}
