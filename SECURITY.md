@@ -33,7 +33,7 @@ Each action documents the minimum token scopes it requires. Never grant broader 
 
 ### Version pinning
 
-Floating tags (e.g. `@v3`) are convenient but can be updated at any time. For environments with strict supply-chain requirements, pin to a specific commit SHA:
+Floating tags (e.g. `@v4`) are convenient but can be updated at any time. For environments with strict supply-chain requirements, pin to a specific commit SHA:
 
 ```yaml
 uses: MiguelRodo/actions/prebuild-devcontainer@<full-commit-sha>

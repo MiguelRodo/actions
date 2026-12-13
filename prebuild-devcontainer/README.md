@@ -133,7 +133,7 @@ The action can calculate the next version from the newest unprefixed release tag
 
 ```yaml
       - name: Run Dev Container Prebuild
-        uses: MiguelRodo/actions/prebuild-devcontainer@v3
+        uses: MiguelRodo/actions/prebuild-devcontainer@8ede6058c59d4df85f54b1be74bceba971a734d2 # v4 implementation
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           bump_type: 'patch' # Will increment v1.2.3 to v1.2.4
@@ -144,7 +144,7 @@ The action can calculate the next version from the newest unprefixed release tag
 
 ```yaml
       - name: Run Dev Container Prebuild
-        uses: MiguelRodo/actions/prebuild-devcontainer@v3
+        uses: MiguelRodo/actions/prebuild-devcontainer@8ede6058c59d4df85f54b1be74bceba971a734d2 # v4 implementation
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           version: 'v2.0.0'
@@ -155,7 +155,7 @@ The action can calculate the next version from the newest unprefixed release tag
 
 ```yaml
       - name: Run Dev Container Prebuild
-        uses: MiguelRodo/actions/prebuild-devcontainer@v3
+        uses: MiguelRodo/actions/prebuild-devcontainer@8ede6058c59d4df85f54b1be74bceba971a734d2 # v4 implementation
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           image_name: 'ghcr.io/myorg/my-devcontainer'
@@ -166,7 +166,7 @@ The action can calculate the next version from the newest unprefixed release tag
 
 ```yaml
       - name: Run Dev Container Prebuild
-        uses: MiguelRodo/actions/prebuild-devcontainer@v3
+        uses: MiguelRodo/actions/prebuild-devcontainer@8ede6058c59d4df85f54b1be74bceba971a734d2 # v4 implementation
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           devcontainer_path: 'src/.devcontainer'
@@ -179,7 +179,7 @@ When using a custom `image_name`, the `registry` input is only used for login—
 
 ```yaml
       - name: Run Dev Container Prebuild
-        uses: MiguelRodo/actions/prebuild-devcontainer@v3
+        uses: MiguelRodo/actions/prebuild-devcontainer@8ede6058c59d4df85f54b1be74bceba971a734d2 # v4 implementation
         with:
           github_token: ${{ secrets.REGISTRY_TOKEN }}
           registry: 'registry.example.com'

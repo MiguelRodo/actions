@@ -1,0 +1,38 @@
+name: Request Actions v4.0.0
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/request-actions-v4.yml]
+
+# One-time request from protected main. The existing release workflow performs
+# all publication checks and is the only workflow that creates or moves tags.
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  request:
+    if: github.repository == 'MiguelRodo/actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Wait for both main workflows and request this release once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for workflow in ci.yml test-prebuild-devcontainer.yml; do
+            while true; do
+              status=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?event=push&head_sha=$GITHUB_SHA" \
+                --jq '.workflow_runs[0] | .conclusion // .status // "pending"')
+              case "$status" in
+                success) break ;;
+                queued|pending|in_progress|waiting|requested) sleep 15 ;;
+                *) echo "$workflow ended with $status" >&2; exit 1 ;;
+              esac
+            done
+          done
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" --input - <<'JSON'
+          {"event_type":"release","client_payload":{"version":"v4.0.0"}}
+          JSON

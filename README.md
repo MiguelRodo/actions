@@ -22,16 +22,17 @@ Reusable composite GitHub Actions for common CI/CD, release, repository and deve
 Reference an action directly from a workflow:
 
 ```yaml
-uses: MiguelRodo/actions/<action-folder-name>@v3
+uses: MiguelRodo/actions/<action-folder-name>@8ede6058c59d4df85f54b1be74bceba971a734d2 # v4 implementation
 ```
 
 Use a specific `vX.Y.Z` tag when you want an exact release, or pin a full commit SHA for the strongest supply-chain reproducibility.
 
-## Preparing for v4
+## Migrating to v4
 
-The v4 changes below are pending release. Existing v3 pins keep their current
-behaviour. Check [published releases](https://github.com/MiguelRodo/actions/releases)
-before upgrading and replace example refs with the full reviewed release commit.
+Existing v3 pins retain their current behaviour. Review the breaking changes
+below before upgrading. Resolve the [release tag](https://github.com/MiguelRodo/actions/releases/tag/v4.0.0)
+to a commit with `gh api repos/MiguelRodo/actions/commits/v4.0.0 --jq .sha`
+and pin that full SHA in each caller.
 
 - Remove calls to `setup-project-infrastructure` before moving to v4.
 - Set `archive_repositories` in every APT prune workflow, including workflows
