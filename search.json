@@ -487,21 +487,28 @@
     "href": "publish-quarto-site.html#permissions",
     "title": "Publish Quarto Site",
     "section": "🔐 Permissions",
-    "text": "🔐 Permissions\nThe calling workflow needs the following permissions:\n\n\n\n\n\n\n\nPermission\nWhy it is needed\n\n\n\n\ncontents: write\nPush rendered output to the gh-pages branch.\n\n\npages: write\nRequired when deploying through GitHub Pages environments.\n\n\n\npermissions:\n  contents: write\n  pages: write\n\nVersion pinning: For stricter supply-chain security, pin to a specific commit SHA instead of a floating tag:\nuses: MiguelRodo/actions/publish-quarto-site@&lt;full-commit-sha&gt;"
+    "text": "🔐 Permissions\nThe calling workflow needs the following permissions:\n\n\n\n\n\n\n\nPermission\nWhy it is needed\n\n\n\n\ncontents: write\nPush rendered output to the gh-pages branch.\n\n\npages: write\nRequired when deploying through GitHub Pages environments.\n\n\n\npermissions:\n  contents: write\n  pages: write\nThe push to gh-pages uses the credentials that actions/checkout persists in the repository, so keep persist-credentials enabled (the default). The github_token input is only exposed to Quarto as GITHUB_TOKEN; passing a different token there does not change who pushes or bypass branch protection.\n\nVersion pinning: For stricter supply-chain security, pin to a specific commit SHA instead of a floating tag:\nuses: MiguelRodo/actions/publish-quarto-site@&lt;full-commit-sha&gt;"
+  },
+  {
+    "objectID": "publish-quarto-site.html#the-action-owns-gh-pages",
+    "href": "publish-quarto-site.html#the-action-owns-gh-pages",
+    "title": "Publish Quarto Site",
+    "section": "⚠️ The action owns gh-pages",
+    "text": "⚠️ The action owns gh-pages\nEach publish replaces the whole gh-pages tree with the rendered site and force-pushes it.\n\nDo not keep anything else on gh-pages, such as another site or an APT repository: it is deleted on the next publish.\nA custom domain CNAME must be a Quarto project resource (for example resources: [CNAME] in _quarto.yml), or it is removed.\nAny other commit to gh-pages is overwritten. Two concurrent runs both force-push and the last to finish wins, so use the same fixed concurrency group for all branches and workflows that publish this site.\n\nconcurrency:\n  group: publish-gh-pages\n  cancel-in-progress: true"
   },
   {
     "objectID": "publish-quarto-site.html#inputs",
     "href": "publish-quarto-site.html#inputs",
     "title": "Publish Quarto Site",
     "section": "🔧 Inputs",
-    "text": "🔧 Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ngithub_token\nGitHub token used to push to the gh-pages branch.\nYes\n—\n\n\npath\nPath to the Quarto project to publish.\nNo\n.\n\n\nsetup_r\nWhether to install R and set up R dependencies before rendering.\nNo\nfalse\n\n\nsetup_python\nWhether to install Python and set up Python dependencies before rendering.\nNo\nfalse"
+    "text": "🔧 Inputs\n\n\n\n\n\n\n\n\n\nInput\nDescription\nRequired\nDefault\n\n\n\n\ngithub_token\nToken exposed to Quarto as GITHUB_TOKEN. Pushes to gh-pages use the credentials persisted by actions/checkout, so keep persist-credentials enabled; this token does not change who pushes.\nYes\n—\n\n\npath\nPath to the Quarto project to publish.\nNo\n.\n\n\nsetup_r\nWhether to install R and set up R dependencies before rendering.\nNo\nfalse\n\n\nsetup_python\nWhether to install Python and set up Python dependencies before rendering.\nNo\nfalse\n\n\nquarto_version\nQuarto version to install, for example 1.11.9. Use release for the newest release at run time.\nNo\n1.11.9"
   },
   {
     "objectID": "publish-quarto-site.html#how-it-works",
     "href": "publish-quarto-site.html#how-it-works",
     "title": "Publish Quarto Site",
     "section": "⚙️ How It Works",
-    "text": "⚙️ How It Works\n\nCreates a minimal empty gh-pages branch only when the remote does not already have one. Quarto’s non-interactive GitHub Actions path requires that branch to exist.\nOptionally installs R and R dependencies when setup_r is enabled.\nOptionally installs Python and project dependencies when setup_python is enabled.\nInstalls Quarto via quarto-dev/quarto-actions/setup@v2.\nPublishes via quarto-dev/quarto-actions/publish@v2."
+    "text": "⚙️ How It Works\n\nCreates a minimal empty gh-pages branch only when the remote does not already have one. Quarto’s non-interactive GitHub Actions path requires that branch to exist.\nOptionally installs R when setup_r is enabled, plus the dependencies in DESCRIPTION when path contains one (otherwise it skips them with a notice).\nOptionally installs Python when setup_python is enabled, plus requirements.txt or the pyproject.toml project in path when present.\nInstalls the Quarto version in quarto_version via quarto-dev/quarto-actions/setup@v2. Set it to release to take the newest release at run time. On Windows the installer passes the requested version to Scoop.\nPublishes via quarto-dev/quarto-actions/publish@v2."
   },
   {
     "objectID": "publish-quarto-site.html#troubleshooting",

@@ -187,6 +187,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#tldr" id="toc-tldr" class="nav-link active" data-scroll-target="#tldr">📋 TL;DR</a></li>
   <li><a href="#permissions" id="toc-permissions" class="nav-link" data-scroll-target="#permissions">🔐 Permissions</a></li>
+  <li><a href="#the-action-owns-gh-pages" id="toc-the-action-owns-gh-pages" class="nav-link" data-scroll-target="#the-action-owns-gh-pages">⚠️ The action owns <code>gh-pages</code></a></li>
   <li><a href="#inputs" id="toc-inputs" class="nav-link" data-scroll-target="#inputs">🔧 Inputs</a></li>
   <li><a href="#how-it-works" id="toc-how-it-works" class="nav-link" data-scroll-target="#how-it-works">⚙️ How It Works</a></li>
   <li><a href="#troubleshooting" id="toc-troubleshooting" class="nav-link" data-scroll-target="#troubleshooting">🐞 Troubleshooting</a></li>
@@ -251,10 +252,24 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">permissions</span><span class="kw">:</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">contents</span><span class="kw">:</span><span class="at"> write</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">pages</span><span class="kw">:</span><span class="at"> write</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The push to <code>gh-pages</code> uses the credentials that <code>actions/checkout</code> persists in the repository, so keep <code>persist-credentials</code> enabled (the default). The <code>github_token</code> input is only exposed to Quarto as <code>GITHUB_TOKEN</code>; passing a different token there does not change who pushes or bypass branch protection.</p>
 <blockquote class="blockquote">
 <p><strong>Version pinning:</strong> For stricter supply-chain security, pin to a specific commit SHA instead of a floating tag:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/publish-quarto-site@&lt;full-commit-sha&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </blockquote>
+<hr>
+</section>
+<section id="the-action-owns-gh-pages" class="level2">
+<h2 class="anchored" data-anchor-id="the-action-owns-gh-pages">⚠️ The action owns <code>gh-pages</code></h2>
+<p>Each publish replaces the whole <code>gh-pages</code> tree with the rendered site and force-pushes it.</p>
+<ul>
+<li>Do not keep anything else on <code>gh-pages</code>, such as another site or an APT repository: it is deleted on the next publish.</li>
+<li>A custom domain <code>CNAME</code> must be a Quarto project resource (for example <code>resources: [CNAME]</code> in <code>_quarto.yml</code>), or it is removed.</li>
+<li>Any other commit to <code>gh-pages</code> is overwritten. Two concurrent runs both force-push and the last to finish wins, so use the same fixed concurrency group for all branches and workflows that publish this site.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">concurrency</span><span class="kw">:</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">group</span><span class="kw">:</span><span class="at"> publish-gh-pages</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">cancel-in-progress</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <hr>
 <!-- action-inputs:start -->
 <!-- Generated from publish-quarto-site/action.yml by scripts/generate-action-docs.py. Do not edit this block manually. -->
@@ -279,7 +294,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td><code>github_token</code></td>
-<td>GitHub token used to push to the gh-pages branch.</td>
+<td>Token exposed to Quarto as GITHUB_TOKEN. Pushes to gh-pages use the credentials persisted by actions/checkout, so keep persist-credentials enabled; this token does not change who pushes.</td>
 <td style="text-align: center;">Yes</td>
 <td>—</td>
 </tr>
@@ -301,6 +316,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: center;">No</td>
 <td><code>false</code></td>
 </tr>
+<tr class="odd">
+<td><code>quarto_version</code></td>
+<td>Quarto version to install, for example 1.11.9. Use release for the newest release at run time.</td>
+<td style="text-align: center;">No</td>
+<td><code>1.11.9</code></td>
+</tr>
 </tbody>
 </table>
 <!-- action-inputs:end -->
@@ -309,9 +330,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="how-it-works">⚙️ How It Works</h2>
 <ol type="1">
 <li>Creates a minimal empty <code>gh-pages</code> branch only when the remote does not already have one. Quarto’s non-interactive GitHub Actions path requires that branch to exist.</li>
-<li>Optionally installs R and R dependencies when <code>setup_r</code> is enabled.</li>
-<li>Optionally installs Python and project dependencies when <code>setup_python</code> is enabled.</li>
-<li>Installs Quarto via <a href="https://github.com/quarto-dev/quarto-actions"><code>quarto-dev/quarto-actions/setup@v2</code></a>.</li>
+<li>Optionally installs R when <code>setup_r</code> is enabled, plus the dependencies in <code>DESCRIPTION</code> when <code>path</code> contains one (otherwise it skips them with a notice).</li>
+<li>Optionally installs Python when <code>setup_python</code> is enabled, plus <code>requirements.txt</code> or the <code>pyproject.toml</code> project in <code>path</code> when present.</li>
+<li>Installs the Quarto version in <code>quarto_version</code> via <a href="https://github.com/quarto-dev/quarto-actions"><code>quarto-dev/quarto-actions/setup@v2</code></a>. Set it to <code>release</code> to take the newest release at run time. On Windows the installer passes the requested version to Scoop.</li>
 <li>Publishes via <a href="https://github.com/quarto-dev/quarto-actions"><code>quarto-dev/quarto-actions/publish@v2</code></a>.</li>
 </ol>
 <hr>
