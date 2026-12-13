@@ -101,3 +101,20 @@ jobs:
           remote="$RUNNER_TEMP/publish-quarto-site-remote.git"
           git --git-dir="$remote" rev-parse --verify refs/heads/gh-pages
           git --git-dir="$remote" cat-file -e refs/heads/gh-pages:index.html
+
+  selfupdate:
+    name: Standalone updater
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache-dependency-path: selfupdate/go.sum
+      - run: go test ./...
+        working-directory: selfupdate
