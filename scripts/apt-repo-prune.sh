@@ -44,6 +44,8 @@ git clone \
   --single-branch \
   "$REMOTE_URL" \
   "$APT_REPO_DIR"
+# Lease the push on the commit we cloned so a concurrent publish fails the push.
+CLONED_SHA="$(git -C "$APT_REPO_DIR" rev-parse HEAD)"
 
 PLAN_OUTPUT="$(mktemp "${RUNNER_TEMP:-/tmp}/apt-prune-plan-output-XXXXXX")"
 GITHUB_OUTPUT="$PLAN_OUTPUT" "$SCRIPT_DIR/apt-prune-plan.sh" \
@@ -68,6 +70,11 @@ fi
 # Validate/import the signing key before rewriting history so a signing problem
 # cannot leave us with a rewritten repository that cannot be published safely.
 apt_repository_setup_signing
+if [[ -z "${SIGNING_KEY_FINGERPRINT:-}" ]] &&
+  [[ -e "$APT_REPO_DIR/dists/stable/InRelease" || -e "$APT_REPO_DIR/dists/stable/Release.gpg" ]]; then
+  echo "Error: the repository metadata is signed but apt_signing_key is empty; refusing to publish unsigned metadata." >&2
+  exit 1
+fi
 
 (
   cd "$APT_REPO_DIR"
@@ -113,5 +120,5 @@ apt_repository_regenerate_metadata "$APT_REPO_DIR" "$REPO_OWNER" "$REPO_NAME" cl
     git commit -m "Prune apt repository: apply '${RETENTION}' retention policy"
   fi
 
-  git push --force origin "HEAD:${DEFAULT_BRANCH}"
+  git push --force-with-lease="refs/heads/${DEFAULT_BRANCH}:${CLONED_SHA}" origin "HEAD:${DEFAULT_BRANCH}"
 )

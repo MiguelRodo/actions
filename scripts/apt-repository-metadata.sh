@@ -103,6 +103,10 @@ apt_repository_regenerate_metadata() {
     local arch_list
     arch_list="$(printf '%s ' "${sorted_arches[@]}")"
     arch_list="${arch_list% }"
+    # Write outside dists/stable so Release does not list itself or a stale copy.
+    local release_tmp
+    release_tmp="$(mktemp "${RUNNER_TEMP:-/tmp}/apt-release-XXXXXX")"
+    rm -f dists/stable/Release
     apt-ftparchive \
       -o APT::FTPArchive::Release::Origin="$repo_owner" \
       -o APT::FTPArchive::Release::Label="$repo_name" \
@@ -110,7 +114,8 @@ apt_repository_regenerate_metadata() {
       -o APT::FTPArchive::Release::Codename="stable" \
       -o APT::FTPArchive::Release::Architectures="$arch_list" \
       -o APT::FTPArchive::Release::Components="main" \
-      release dists/stable > dists/stable/Release
+      release dists/stable > "$release_tmp"
+    mv "$release_tmp" dists/stable/Release
 
     rm -f Packages Packages.gz Release
 

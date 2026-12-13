@@ -8,7 +8,7 @@ Reusable composite GitHub Actions for common CI/CD, release, repository and deve
 <!-- Generated from */action.yml by scripts/generate-action-docs.py. Do not edit this block manually. -->
 | Action | Description |
 | --- | --- |
-| [Prune APT Repository](./apt-repo-prune/README.md) | Removes superseded .deb package versions from a GitHub-hosted apt repository and rewrites Git history so that the pruned binaries are fully eliminated. After history rewrite the apt metadata (Packages, Release, optional InRelease / Release.gpg) is regenerated and the result is force-pushed. |
+| [Prune APT Repository](./apt-repo-prune/README.md) | Removes superseded .deb package versions from a GitHub-hosted apt repository and rewrites Git history so that the pruned binaries are no longer reachable. After history rewrite the apt metadata (Packages, Release, optional InRelease / Release.gpg) is regenerated and the result is force-pushed with a lease. |
 | [Go Version and Release](./go-version-release/README.md) | Determines a Go project release version, validates semver progression, creates and pushes a git tag, then runs GoReleaser and can publish generated .deb artifacts to apt. |
 | [Pre-build Dev Container](./prebuild-devcontainer/README.md) | Builds a devcontainer, pushes it to a container registry tagged with a git tag and SemVer aliases, and optionally updates the prebuild JSON. |
 | [Publish Quarto Site](./publish-quarto-site/README.md) | Publishes a Quarto site to the gh-pages branch, creating the branch if it does not already exist. |

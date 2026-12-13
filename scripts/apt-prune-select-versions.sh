@@ -13,6 +13,9 @@
 #              latest-per-major  – keep the highest minor.patch for each major per (package, arch)
 #   repo-dir   Root of the apt repository (the pool/ subdirectory is searched).
 #
+# APT_PRUNE_KEEP (optional) lists newline- or comma-separated package=version
+# entries that are never removed and do not count towards retention.
+#
 # The script exits 0 in all normal cases and prints nothing when there is
 # nothing to remove.
 
@@ -31,6 +34,18 @@ case "$RETENTION" in
     exit 1
     ;;
 esac
+
+# ── Pinned package=version entries ──────────────────────────────────────────
+declare -A KEEP_SET=()
+while IFS= read -r ENTRY; do
+  ENTRY="$(printf '%s' "$ENTRY" | tr -d '[:space:]')"
+  [[ -n "$ENTRY" ]] || continue
+  if [[ ! "$ENTRY" =~ ^[^=]+=[^=]+$ ]]; then
+    echo "Error: keep entries must be package=version, got '$ENTRY'." >&2
+    exit 1
+  fi
+  KEEP_SET["$ENTRY"]=1
+done < <(printf '%s\n' "${APT_PRUNE_KEEP:-}" | tr ',' '\n')
 
 # ── Build package inventory ──────────────────────────────────────────────────
 # Each line: <pkg>\t<version>\t<upstream-version>\t<arch>\t<relpath>
@@ -52,13 +67,12 @@ while IFS= read -r -d '' FILE; do
   [ -n "$VER" ]  || continue
   [ -n "$ARCH" ] || continue
 
-  # Strip epoch but retain the Debian revision so 1.0.0-2 sorts after 1.0.0-1.
-  VER="${VER##*:}"
-  VER="${VER#v}"
-  UPSTREAM_VER="${VER%%-*}"
+  [[ -z "${KEEP_SET["$PKG=$VER"]+x}" ]] || continue
 
-  # Handle semver X.Y.Z with an optional Debian revision.
-  [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.+~]+)?$ ]] || continue
+  # Only plain X.Y.Z upstream versions (optional epoch and a Debian revision
+  # starting with a digit) are considered; X.Y.Z-rc1 etc. are left untouched.
+  [[ "$VER" =~ ^([0-9]+:)?([0-9]+\.[0-9]+\.[0-9]+)(-[0-9][0-9A-Za-z.+~]*)?$ ]] || continue
+  UPSTREAM_VER="${BASH_REMATCH[2]}"
 
   printf '%s\t%s\t%s\t%s\t%s\n' \
     "$PKG" "$VER" "$UPSTREAM_VER" "$ARCH" "$REL_PATH" >> "$TMP_DATA"
@@ -75,9 +89,10 @@ version_is_newer() {
 }
 
 while IFS=$'\t' read -r COMBO_PKG COMBO_ARCH; do
+  # Each entry: <version>\t<upstream-version>
   mapfile -t VERSIONS < <(
     awk -F'\t' -v p="$COMBO_PKG" -v a="$COMBO_ARCH" \
-      '$1==p && $4==a { print $2 }' "$TMP_DATA" | sort -u
+      '$1==p && $4==a { print $2 "\t" $3 }' "$TMP_DATA" | sort -u
   )
 
   [ "${#VERSIONS[@]}" -eq 0 ] && continue
@@ -85,8 +100,9 @@ while IFS=$'\t' read -r COMBO_PKG COMBO_ARCH; do
   # Determine which versions to keep using Debian's comparison algorithm.
   declare -a _KEEP=()
   declare -A _BEST_BY_SERIES=()
-  for V in "${VERSIONS[@]}"; do
-    UPSTREAM_VER="${V%%-*}"
+  for ENTRY in "${VERSIONS[@]}"; do
+    V="${ENTRY%%$'\t'*}"
+    UPSTREAM_VER="${ENTRY#*$'\t'}"
     case "$RETENTION" in
       latest)
         SERIES_KEY="all"
