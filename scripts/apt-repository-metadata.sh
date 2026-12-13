@@ -46,6 +46,14 @@ apt_repository_setup_signing() {
   fi
 }
 
+apt_repository_check_signing() {
+  if [[ -z "${SIGNING_KEY_FINGERPRINT:-}" ]] &&
+    [[ -e "$1/dists/stable/InRelease" || -e "$1/dists/stable/Release.gpg" ]]; then
+    echo "Error: the repository metadata is signed but apt_signing_key is empty; refusing to publish unsigned metadata." >&2
+    return 1
+  fi
+}
+
 apt_repository_cleanup_signing() {
   if [[ -n "${GNUPGHOME:-}" ]]; then
     rm -rf "$GNUPGHOME"

@@ -43,6 +43,10 @@ case "$1" in
     printf '%s\n' "$GIT_ASKPASS" > "$FAKE_ASKPASS_PATH"
     destination="${*: -1}"
     mkdir -p "$destination/.git"
+    if [[ -n "${SIGNED_METADATA:-}" ]]; then
+      mkdir -p "$destination/dists/stable"
+      touch "$destination/dists/stable/$SIGNED_METADATA"
+    fi
     ;;
   config|add|commit)
     ;;
@@ -145,5 +149,18 @@ run_publisher() {
     # shellcheck disable=SC2016
     run grep -F 'APT_SIGNING_KEY: ${{ inputs.apt_signing_key }}' "$ROOT_DIR/$action"
     [ "$status" -eq 0 ]
+  done
+}
+
+@test "publisher refuses to remove existing signatures without a key" {
+  mkdir -p "$TEST_ROOT/dist"
+  touch "$TEST_ROOT/dist/demo_1.0.0_amd64.deb"
+  cd "$TEST_ROOT"
+  for file in InRelease Release.gpg; do
+    export SIGNED_METADATA="$file"
+    run_publisher
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"refusing to publish unsigned metadata"* ]]
+    ! grep -q '^push ' "$FAKE_GIT_LOG"
   done
 }

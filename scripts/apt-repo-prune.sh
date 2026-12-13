@@ -70,11 +70,7 @@ fi
 # Validate/import the signing key before rewriting history so a signing problem
 # cannot leave us with a rewritten repository that cannot be published safely.
 apt_repository_setup_signing
-if [[ -z "${SIGNING_KEY_FINGERPRINT:-}" ]] &&
-  [[ -e "$APT_REPO_DIR/dists/stable/InRelease" || -e "$APT_REPO_DIR/dists/stable/Release.gpg" ]]; then
-  echo "Error: the repository metadata is signed but apt_signing_key is empty; refusing to publish unsigned metadata." >&2
-  exit 1
-fi
+apt_repository_check_signing "$APT_REPO_DIR"
 
 (
   cd "$APT_REPO_DIR"
