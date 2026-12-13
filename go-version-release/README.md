@@ -49,6 +49,10 @@ on:
         required: false
         type: string
 
+concurrency:
+  group: publish-release
+  queue: max
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -115,7 +119,7 @@ jobs:
 - If `bump_type` is provided, the action computes the next version from the latest
   semver tag using `scripts/apply-version-bump.sh`.
 - If `version` is provided, it is used directly (after stripping optional leading `v`).
-- If neither is provided, tag-triggered workflows use `github.ref_name`.
+- A pushed release tag takes precedence over version inputs. A bump on an already tagged commit reuses its version.
 - If both are provided, the action fails.
 
 ## Version progression guard
@@ -130,7 +134,7 @@ The action creates or reuses the release tag `vX.Y.Z` and also updates floating 
 - `vX.Y`
 - `latest`
 
-For example, releasing `v1.2.3` updates `v1`, `v1.2` and `latest` to point to the same commit.
+Each floating tag moves only for the newest release in its range. For example, releasing `v1.2.3` after `v2.0.0` can advance `v1` and `v1.2` while leaving `latest` on `v2.0.0`.
 
 The action works for both:
 
@@ -212,7 +216,7 @@ Notes:
 This action adds release workflow capabilities around GoReleaser:
 
 - **Version management:** resolves explicit or bumped semver versions and can enforce strict progression.
-- **Floating tags:** automatically updates `vX`, `vX.Y` and `latest` alongside `vX.Y.Z`.
+- **Floating tags:** updates `vX`, `vX.Y` and `latest` when the version is newest in their respective ranges.
 - **APT repository management:** publishes `.deb` artifacts to a full apt repository layout and can sign metadata (`Release`, `InRelease`, `Release.gpg`) with GPG.
 
 Use GoReleaser config (`.goreleaser.yml`) for native publishers such as GitHub Releases, Homebrew, and Scoop.

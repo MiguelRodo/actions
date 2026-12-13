@@ -256,3 +256,16 @@ setup_tagged_crate() {
   [[ "$output" == *"--locked"* ]]
   git diff --exit-code
 }
+
+@test "a conflicting remote tag cannot leave a Rust version bump on the branch" {
+  setup_cargo_repo
+  export NEW_VERSION=1.3.0 TAG=v1.3.0 GITHUB_REF_TYPE=branch
+  old=$(git rev-parse HEAD)
+  git push -q origin HEAD:refs/tags/v1.3.0
+  run bash -e -c "$(step_script 'Update Cargo version')"
+  [ "$status" -eq 0 ]
+  run bash -e -c "$(step_script 'Commit and push Cargo version bump')"
+  [ "$status" -ne 0 ]
+  [ "$(git -C "$BATS_TEST_TMPDIR/remote.git" rev-parse main)" = "$old" ]
+  [ "$(git -C "$BATS_TEST_TMPDIR/remote.git" rev-parse refs/tags/v1.3.0)" = "$old" ]
+}
