@@ -198,6 +198,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#inputs" id="toc-inputs" class="nav-link" data-scroll-target="#inputs">Inputs</a></li>
   <li><a href="#how-it-works" id="toc-how-it-works" class="nav-link" data-scroll-target="#how-it-works">How it works</a></li>
   <li><a href="#notes" id="toc-notes" class="nav-link" data-scroll-target="#notes">Notes</a></li>
+  <li><a href="#recovering-older-packages" id="toc-recovering-older-packages" class="nav-link" data-scroll-target="#recovering-older-packages">Recovering older packages</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/MiguelRodo/actions/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -266,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">permissions</span><span class="kw">:</span></span>
 <span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">contents</span><span class="kw">:</span><span class="at"> write</span></span>
 <span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">steps</span><span class="kw">:</span></span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/apt-repo-prune@v3</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/apt-repo-prune@&lt;reviewed-v4-commit-sha&gt;</span></span>
 <span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">with</span><span class="kw">:</span></span>
 <span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">token</span><span class="kw">:</span><span class="at"> ${{ secrets.GITHUB_TOKEN }}</span></span>
 <span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="fu">          archive_repositories</span><span class="kw">: </span><span class="ch">|</span></span>
@@ -306,7 +307,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">permissions</span><span class="kw">:</span></span>
 <span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">contents</span><span class="kw">:</span><span class="at"> write</span></span>
 <span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">steps</span><span class="kw">:</span></span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/apt-repo-prune@v3</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/apt-repo-prune@&lt;reviewed-v4-commit-sha&gt;</span></span>
 <span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">with</span><span class="kw">:</span></span>
 <span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">token</span><span class="kw">:</span><span class="at"> ${{ secrets.GITHUB_TOKEN }}</span></span>
 <span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a><span class="fu">          archive_repositories</span><span class="kw">: </span><span class="ch">|</span></span>
@@ -401,6 +402,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><code>keep</code> entries are <code>package=version</code>, separated by newlines or commas, and apply to every architecture. The version must match the package’s <code>Version</code> field exactly, including any epoch.</li>
 <li>Each package architecture is evaluated independently, so you can have <code>amd64</code> at version <code>2.1.0</code> while <code>arm64</code> is still at <code>2.0.0</code> and both will be treated separately.</li>
 </ul>
+</section>
+<section id="recovering-older-packages" class="level2">
+<h2 class="anchored" data-anchor-id="recovering-older-packages">Recovering older packages</h2>
+<p>The publisher records the package, version, architecture, upstream tag and source commit, file size and SHA-256 in <code>archive.json</code>. A publication starts as <code>unverified</code>. Before rewriting history, pruning appends a <code>verified</code> observation for each package whose upstream bytes it checked, including older packages without a publication record. The action regenerates <code>ARCHIVE.md</code> in the same push. Keep both files in the repository. Before recording a package, the action checks its path, package name, version, architecture, size and digest against the same entry in the APT index. Both paths require Python 3.11 or newer. A corrupt ledger or a conflicting published digest stops the push.</p>
+<p>To restore a package, select the verified entry for the exact version and architecture in a trusted checkout. Download its versioned asset and compare its SHA-256 with that entry before installing it. A mutable release can change or disappear after verification. The ledger records evidence and cannot restore missing bytes on its own.</p>
 
 
 </section>

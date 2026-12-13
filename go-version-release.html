@@ -201,6 +201,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </ul></li>
   <li><a href="#optional-apt-publishing" id="toc-optional-apt-publishing" class="nav-link" data-scroll-target="#optional-apt-publishing">Optional apt publishing</a></li>
   <li><a href="#why-use-this-action-vs-goreleasergoreleaser-action" id="toc-why-use-this-action-vs-goreleasergoreleaser-action" class="nav-link" data-scroll-target="#why-use-this-action-vs-goreleasergoreleaser-action">Why use this action vs <code>goreleaser/goreleaser-action</code>?</a></li>
+  <li><a href="#debian-publication-history" id="toc-debian-publication-history" class="nav-link" data-scroll-target="#debian-publication-history">Debian publication history</a>
+  <ul class="collapse">
+  <li><a href="#immutable-releases" id="toc-immutable-releases" class="nav-link" data-scroll-target="#immutable-releases">Immutable releases</a></li>
+  </ul></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/MiguelRodo/actions/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -515,8 +519,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>APT repository management:</strong> publishes <code>.deb</code> artifacts to a full apt repository layout and can sign metadata (<code>Release</code>, <code>InRelease</code>, <code>Release.gpg</code>) with GPG.</li>
 </ul>
 <p>Use GoReleaser config (<code>.goreleaser.yml</code>) for native publishers such as GitHub Releases, Homebrew, and Scoop.</p>
+</section>
+<section id="debian-publication-history" class="level2">
+<h2 class="anchored" data-anchor-id="debian-publication-history">Debian publication history</h2>
+<p>When APT publishing is enabled, the shared publisher requires Python 3.11+. It appends the versioned asset URL, package metadata, SHA-256 and source commit to <code>archive.json</code> and renders <code>ARCHIVE.md</code> in the APT repository. It refuses to overwrite a pool file with different bytes. The <a href="./apt-repo-prune.html">prune action</a> independently checks the upstream asset before removing a package from APT.</p>
+<section id="immutable-releases" class="level3">
+<h3 class="anchored" data-anchor-id="immutable-releases">Immutable releases</h3>
+<p>Use the pinned GoReleaser v2.20.6 with ordinary published releases. It creates a draft, uploads the configured assets and publishes the draft. Include every binary, archive, checksum and Debian package in that run. Keep Homebrew and Scoop configured as publishers. The moving Git aliases are separate refs and must never have their own immutable GitHub Releases.</p>
+<p>For the first release after enabling immutability, inspect the release and compare the uploaded files with the build matrix. Check each architecture, checksums, the signed APT index and the tap and bucket updates. Older mutable releases remain mutable. A tag created before a failed build can be retried on the same commit while no immutable release exists.</p>
+<p>If APT publication fails after publication, do not rebuild or replace release assets. In a clean checkout of the release tag, download the exact Debian assets into an empty <code>dist/</code> with <code>gh release download "$TAG" --pattern '*.deb' --dir dist</code>. Check the expected file list and run <code>gh release verify-asset "$TAG" "$file"</code> for each immutable asset. Retry only the shared APT publisher with the original signing and repository inputs. Check aliases, Homebrew and Scoop independently before resuming updates. A defective published binary requires a new version.</p>
 
 
+</section>
 </section>
 
 </main> <!-- /main -->

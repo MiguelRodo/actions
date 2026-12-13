@@ -191,6 +191,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#available-actions" id="toc-available-actions" class="nav-link active" data-scroll-target="#available-actions">Available Actions</a></li>
   <li><a href="#usage" id="toc-usage" class="nav-link" data-scroll-target="#usage">Usage</a></li>
+  <li><a href="#preparing-for-v4" id="toc-preparing-for-v4" class="nav-link" data-scroll-target="#preparing-for-v4">Preparing for v4</a></li>
+  <li><a href="#distributing-command-line-tools" id="toc-distributing-command-line-tools" class="nav-link" data-scroll-target="#distributing-command-line-tools">Distributing command-line tools</a></li>
   <li><a href="#migrating-from-v2-to-v3" id="toc-migrating-from-v2-to-v3" class="nav-link" data-scroll-target="#migrating-from-v2-to-v3">Migrating from v2 to v3</a></li>
   <li><a href="#releasing" id="toc-releasing" class="nav-link" data-scroll-target="#releasing">Releasing</a></li>
   </ul>
@@ -272,6 +274,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>Reference any action directly in a workflow — no cloning required:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/&lt;action-folder-name&gt;@v3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
+<section id="preparing-for-v4" class="level2">
+<h2 class="anchored" data-anchor-id="preparing-for-v4">Preparing for v4</h2>
+<p>The v4 changes below are pending release. Existing v3 pins keep their current behaviour. Check <a href="https://github.com/MiguelRodo/actions/releases">published releases</a> before upgrading and replace example refs with the full reviewed release commit.</p>
+<ul>
+<li>Remove calls to <code>setup-project-infrastructure</code> before moving to v4.</li>
+<li>Set <code>archive_repositories</code> in every APT prune workflow, including workflows with nothing to remove. Keep the signing key and protect pinned versions with <code>keep</code>. Review the <a href="./apt-repo-prune.html">APT upgrade guide</a> before the first cleanup.</li>
+<li>Use full Git history for source release workflows. For Dev Container builds, registry history supplies the version. A tag such as <code>python-v1.0.0</code> builds the Python branch image. A plain <code>v1.0.0</code> targets <code>main</code>. Queue manual and tag builds that publish to the same image together.</li>
+<li>Give the Quarto publisher exclusive use of <code>gh-pages</code> and a shared concurrency group across all workflows that publish the site.</li>
+</ul>
+</section>
+<section id="distributing-command-line-tools" class="level2">
+<h2 class="anchored" data-anchor-id="distributing-command-line-tools">Distributing command-line tools</h2>
+<p>Publish the versioned binaries, archives, checksums and Debian packages before finalising an immutable release. Keep Homebrew and Scoop pointed at the tagged assets. The <a href="./go-version-release.html">Go release guide</a> covers publication and recovery. For a user-local install, follow the instructions for <a href="https://github.com/MiguelRodo/setupmjr#readme">setupmjr</a>, <a href="https://github.com/MiguelRodo/repos#readme">repos</a>, <a href="https://github.com/MiguelRodo/pj#readme">pj</a> or <a href="https://github.com/MiguelRodo/github-projects-skill#readme">projects</a>. Check each tool’s help before using <code>self-update</code>. Older versions of pj may interpret those words as a prompt.</p>
+<p>For reproducible research containers, pin the <a href="https://github.com/MiguelRodo/DevContainerFeatures/tree/main/src/utils">utils Feature</a> and trusted binary hashes. APT remains available for system-wide upgrades. The <a href="https://github.com/MiguelRodo/apt-miguelrodo#readme">Debian repository</a> documents historical package recovery and migration between channels.</p>
+</section>
 <section id="migrating-from-v2-to-v3" class="level2">
 <h2 class="anchored" data-anchor-id="migrating-from-v2-to-v3">Migrating from v2 to v3</h2>
 <ul>
@@ -281,7 +298,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="releasing" class="level2">
 <h2 class="anchored" data-anchor-id="releasing">Releasing</h2>
-<p>This repository manages its own versions with an automated workflow. Push a <code>vX.Y.Z</code> tag or run <strong>Actions → Publish Release and Bump Floating Tags</strong> manually to create a release and update floating major/minor tags.</p>
+<p>Request a release using the <a href="https://github.com/MiguelRodo/actions/blob/main/CONTRIBUTING.md#releases">repository dispatch instructions</a>. The workflow runs from the default branch and checks the release commit before creating tags. Pushing a tag does not start this workflow.</p>
 
 
 </section>

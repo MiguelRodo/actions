@@ -202,6 +202,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </ul></li>
   <li><a href="#optional-apt-publishing" id="toc-optional-apt-publishing" class="nav-link" data-scroll-target="#optional-apt-publishing">Optional apt publishing</a></li>
   <li><a href="#why-use-this-action-vs-standard-cargo-tools" id="toc-why-use-this-action-vs-standard-cargo-tools" class="nav-link" data-scroll-target="#why-use-this-action-vs-standard-cargo-tools">Why use this action vs standard cargo tools?</a></li>
+  <li><a href="#debian-publication-history" id="toc-debian-publication-history" class="nav-link" data-scroll-target="#debian-publication-history">Debian publication history</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/MiguelRodo/actions/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -480,6 +481,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>Floating tags:</strong> automatically updates <code>vX</code> and <code>vX.Y</code> aliases alongside <code>vX.Y.Z</code>.</li>
 <li><strong>APT repository management:</strong> publishes <code>.deb</code> artifacts to a full apt repository layout and can sign metadata (<code>Release</code>, <code>InRelease</code>, <code>Release.gpg</code>) with GPG.</li>
 </ul>
+</section>
+<section id="debian-publication-history" class="level2">
+<h2 class="anchored" data-anchor-id="debian-publication-history">Debian publication history</h2>
+<p>When APT publishing is enabled, the shared publisher requires Python 3.11+. It appends the versioned asset URL, package metadata, SHA-256 and source commit to <code>archive.json</code> and renders <code>ARCHIVE.md</code> in the APT repository. It refuses to overwrite a pool file with different bytes. The <a href="./apt-repo-prune.html">prune action</a> independently checks the upstream asset before removing a package from APT.</p>
 
 
 </section>
