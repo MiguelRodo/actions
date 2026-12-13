@@ -52,7 +52,7 @@ jobs:
 
       - name: Pre-build Dev Container
         id: prebuild
-        uses: MiguelRodo/actions/prebuild-devcontainer@bf850afe48d42ac221079cfede39021d0574c15a # v3.0.0
+        uses: MiguelRodo/actions/prebuild-devcontainer@69940f9e6e90be0fc95119edee42ac04fab63849 # prebuild tag routing and registry fixes
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           version: ${{ inputs.version }}
