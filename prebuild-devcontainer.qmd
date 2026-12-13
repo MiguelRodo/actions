@@ -85,6 +85,8 @@ The image is `{registry}/{owner}/{repo}-{branch}` unless `image_name` is set. Th
 | `vX.Y.Z` (e.g. `v1.2.3`) | `…-main` | `v1.2.3` |
 | `{branch}-vX.Y.Z` (e.g. `python-v1.0.0`) | `…-python` | `v1.0.0` |
 
+Plain version tags always target a branch named `main`, even if the repository has a different default branch. For a branch such as `master`, push `master-v1.2.3`. Use a `**-v*` tag filter for branch names containing slashes. The image suffix replaces each slash with a hyphen.
+
 The tagged commit must be on that branch. Otherwise the build stops before anything is published, so a tag on another branch's commit cannot overwrite that branch's image. To publish a different branch, run the workflow manually with `target_branch`.
 
 ## Serialize publishes
