@@ -149,6 +149,8 @@ file size and SHA-256 in `archive.json`. A publication starts as `unverified`. B
 rewriting history, pruning appends a `verified` observation for each package whose
 upstream bytes it checked, including older packages without a publication record.
 The action regenerates `ARCHIVE.md` in the same push. Keep both files in the repository.
+Before recording a package, the action checks its path, package name, version,
+architecture, size and digest against the same entry in the APT index.
 Both paths require Python 3.11 or newer. A corrupt ledger or a conflicting published
 digest stops the push.
 

@@ -21,6 +21,11 @@ def record(root, path, package, version, arch, repo, tag, status, commit=None):
     with (root / path).open('rb') as stream:
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()
         size = (root / path).stat().st_size
+    index = root / f'dists/stable/main/binary-{arch}/Packages'
+    required = {f'Filename: {path}', f'SHA256: {digest}', f'Package: {package}',
+                f'Version: {version}', f'Architecture: {arch}', f'Size: {size}'}
+    if not any(required.issubset(entry.splitlines()) for entry in index.read_text().split('\n\n')):
+        sys.exit(f'Conflicting APT publication or missing index entry for {path}')
     item = dict(package=package, version=version, architecture=arch, filename=path.name,
                 size=size, sha256=digest, repository=repo, tag=tag,
                 asset_url=f'https://github.com/{repo}/releases/download/{quote(tag, safe="")}/{quote(path.name)}',

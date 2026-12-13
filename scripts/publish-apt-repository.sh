@@ -94,10 +94,7 @@ publish_deb() {
     fi
   else
     cp -f "$source_deb" "$dest_file"
-    local version
-    version=$(dpkg-deb -f "$source_deb" Version)
-    python3 "$SCRIPT_DIR/record-apt-package.py" "$APT_REPO_DIR" "${dest_file#"$APT_REPO_DIR/"}" \
-      "$package_name" "$version" "$package_arch" "${APT_SOURCE_REPOSITORY:-$GITHUB_REPOSITORY}" "$TAG" unverified "$source_commit"
+    incoming+=("${dest_file#"$APT_REPO_DIR/"}")
   fi
 }
 
@@ -111,11 +108,21 @@ if [[ -n "${APT_SOURCE_REPOSITORY:-}" ]]; then
 else
   source_commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
 fi
+incoming=()
 for DEB_FILE in "${DEB_FILES[@]}"; do
   publish_deb "$DEB_FILE" "copy"
 done
 
 apt_repository_regenerate_metadata "$APT_REPO_DIR" "$APT_REPO_OWNER" "$APT_REPO_NAME"
+
+for path in "${incoming[@]}"; do
+  file="$APT_REPO_DIR/$path"
+  package=$(dpkg-deb -f "$file" Package)
+  version=$(dpkg-deb -f "$file" Version)
+  arch=$(dpkg-deb -f "$file" Architecture)
+  python3 "$SCRIPT_DIR/record-apt-package.py" "$APT_REPO_DIR" "$path" \
+    "$package" "$version" "$arch" "${APT_SOURCE_REPOSITORY:-$GITHUB_REPOSITORY}" "$TAG" unverified "$source_commit"
+done
 
 (
   cd "$APT_REPO_DIR"
@@ -123,6 +130,7 @@ apt_repository_regenerate_metadata "$APT_REPO_DIR" "$APT_REPO_OWNER" "$APT_REPO_
   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
   git add -A
+  git add -f -- archive.json ARCHIVE.md "${incoming[@]}" dists/stable
 
   if git diff --cached --quiet; then
     echo "No apt repository changes to publish."

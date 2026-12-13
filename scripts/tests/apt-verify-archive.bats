@@ -17,6 +17,8 @@ Description: Archive verification fixture
 CONTROL
   export DEB=pool/main/d/demo_2.3.4_arm64.deb
   dpkg-deb --build pkg "$DEB"
+  mkdir -p dists/stable/main/binary-arm64
+  printf 'Package: demo\nVersion: 1:2.3.4-1\nArchitecture: arm64\nFilename: %s\nSize: %s\nSHA256: %s\n' "$DEB" "$(stat -c %s "$DEB")" "$(sha256sum "$DEB" | cut -d' ' -f1)" >dists/stable/main/binary-arm64/Packages
   cp "$DEB" upstream.deb
   git add pool
   git commit -qm package
