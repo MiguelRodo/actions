@@ -54,7 +54,13 @@ func run(tool, repo, current string, args []string, exe string) error {
 	if flags.NArg() != 0 || (*rollback && (*check || requested != "")) {
 		return fmt.Errorf("%w: use %s self-update [--check] [--version X.Y.Z] or --rollback", ErrUsage, tool)
 	}
-	info, err := os.Stat(exe)
+	// Stat an open handle so Windows captures the original file ID immediately.
+	original, err := os.Open(exe)
+	if err != nil {
+		return err
+	}
+	info, err := original.Stat()
+	original.Close()
 	if err != nil {
 		return err
 	}
