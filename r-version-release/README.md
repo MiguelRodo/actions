@@ -59,6 +59,10 @@ jobs:
           version_force: ${{ inputs.version_force }}
 ```
 
+### Recovering a partial release
+
+A rerun checks out the original workflow commit. If the action pushed a separate version bump commit and its tag before publication failed, a rerun may miss that tag. Start a fresh manual run on the branch at the tagged commit and set `version` to the exact release version, leaving `bump_type` empty. If the branch has advanced, verify which commit the tag points to before retrying.
+
 <!-- action-inputs:start -->
 <!-- Generated from r-version-release/action.yml by scripts/generate-action-docs.py. Do not edit this block manually. -->
 ## Inputs
@@ -86,4 +90,4 @@ jobs:
 - **Tag push:** the version comes from the pushed tag. `DESCRIPTION` must already contain that version; nothing is committed.
 - **Manual run:** supply `version` or `bump_type`. The version is written to `DESCRIPTION`, the package is built, and only then is the change committed and pushed, so a build failure leaves the branch untouched. If the checked-out commit already carries a `vX.Y.Z` tag, `bump_type` reuses that version instead of bumping again.
 - **Floating tags:** `vX.Y`, `vX` and `latest` move only when the release is the highest `vX.Y.Z` tag in that minor line, that major line and overall respectively. The GitHub Release is marked as latest under the same rule, so a forced backport never moves them backwards.
-- **Checkout:** use `fetch-depth: 0`. The action fails if `origin` has release tags that the checkout lacks. Commits and tags are pushed with the credentials that `actions/checkout` persists, so keep `persist-credentials: true`. The `github_token` input only publishes the GitHub Release; a PAT passed there does not let pushes bypass branch protection.
+- **Checkout:** use `fetch-depth: 0`. The action rejects shallow checkouts even on a first release. It also fails if `origin` has release tags that the checkout lacks. Commits and tags are pushed with the credentials that `actions/checkout` persists, so keep `persist-credentials: true`. The `github_token` input only publishes the GitHub Release; a PAT passed there does not let pushes bypass branch protection.

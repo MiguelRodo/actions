@@ -30,7 +30,7 @@ permissions:
   contents: write
 ```
 
-Check out with `fetch-depth: 0`. The progression guard and floating tags need every release tag, and the action fails if `origin` has release tags that the checkout lacks.
+Check out with `fetch-depth: 0`. The action rejects shallow checkouts even on a first release. It also fails if `origin` has release tags that the checkout lacks.
 
 Commits and tags are pushed with the credentials that `actions/checkout` persists, so keep its default `persist-credentials: true`. The `github_token` input is only used to create the GitHub Release; passing a PAT there does not let pushes bypass branch protection. To push with another identity, give that token to `actions/checkout`.
 
@@ -38,6 +38,10 @@ Commits and tags are pushed with the credentials that `actions/checkout` persist
 > ```yaml
 > uses: MiguelRodo/actions/version-release@<full-commit-sha>
 > ```
+
+### Recovering a partial release
+
+A rerun checks out the original workflow commit. If the action pushed a separate version bump commit and its tag before publication failed, a rerun may miss that tag. Start a fresh manual run on the branch at the tagged commit and set `version` to the exact release version, leaving `bump_type` empty. If the branch has advanced, verify which commit the tag points to before retrying.
 
 <!-- action-inputs:start -->
 <!-- Generated from version-release/action.yml by scripts/generate-action-docs.py. Do not edit this block manually. -->
@@ -74,7 +78,7 @@ The version is taken directly from the pushed tag (e.g. `v1.2.3` → `1.2.3`). T
 Exactly one of the following must be supplied:
 
 - **`version`** — use an explicit version (e.g. `1.2.3`).
-- **`bump_type`** — derive the new version by bumping the most recent semver git tag. If the checked-out commit already carries a `vX.Y.Z` tag (a re-run of a partly failed release), that version is reused instead of bumping again.
+- **`bump_type`** — derive the new version by bumping the most recent semver git tag. If the checked-out commit already carries a `vX.Y.Z` tag, that version is reused instead of bumping again.
 
 The resolved release version is written to `pyproject.toml` and `DESCRIPTION`. The `python_version` (X.Y.Z) and `r_version` (X.Y.Z or X.Y.Z.W) inputs override it for their respective packages.
 
