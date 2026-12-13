@@ -158,3 +158,26 @@ EOF
     [ "$status" -eq 0 ]
   done
 }
+
+@test "signing with a passphrase creates a private file and removes it on cleanup" {
+  cat > "$MOCK_BIN/gpg" <<'MOCK'
+#!/usr/bin/env bash
+cat >/dev/null
+if [[ "$*" == *show-only* ]]; then
+  echo 'fpr:::::::::ABCDEF:'
+fi
+MOCK
+  chmod +x "$MOCK_BIN/gpg"
+  run env RUNNER_TEMP="$BATS_TEST_TMPDIR" APT_SIGNING_KEY=fixture APT_SIGNING_KEY_PASSPHRASE='p a%s' bash -euc '
+    source "$1"
+    umask 022
+    apt_repository_setup_signing
+    file=$GPG_PASSPHRASE_FILE
+    test "$(stat -c %a "$file")" = 600
+    printf "%s" "$APT_SIGNING_KEY_PASSPHRASE" | cmp - "$file"
+    test "$(umask)" = 0022
+    apt_repository_cleanup_signing
+    test ! -e "$file"
+  ' _ "$SCRIPT"
+  [ "$status" -eq 0 ]
+}
