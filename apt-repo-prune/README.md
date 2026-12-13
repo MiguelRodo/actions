@@ -123,8 +123,8 @@ jobs:
 1. **Clone** – The current repository is cloned with its full history using the provided token for authentication.
 2. **Validate structure** – The action checks that `pool/main/` and `dists/stable/` exist (the layout produced by `go-version-release`).
 3. **Select files to remove** – `scripts/apt-prune-select-versions.sh` reads every `.deb` file via `dpkg-deb`, groups versions by `(package, arch)`, and outputs the relative paths of files that fall outside the retention window.  Versions listed in `keep` are skipped entirely: they are never removed and do not count towards retention.
-4. **Check signing** – If the repository already has `dists/stable/InRelease` or `Release.gpg` and no `apt_signing_key` is supplied, the action fails before rewriting anything rather than publish unsigned metadata for a signed repository.
-5. **Verify archives** – Check every candidate against the mapped upstream release and its own history.
+4. **Verify archives** – Validate the repository map. If the plan is empty, exit without downloads or signing. Otherwise check every candidate against the mapped upstream release and its Git history.
+5. **Check signing** – Stop before rewriting history if the repository already has `dists/stable/InRelease` or `Release.gpg` and no `apt_signing_key` was supplied.
 6. **Rewrite history** – [`git filter-repo`](https://github.com/newren/git-filter-repo) removes the selected files from every commit, including the root commit when it contains target files (which will change the root commit SHA).
 7. **Regenerate metadata** – `Packages`, `Packages.gz`, and `Release` are rebuilt from the remaining `.deb` files.  When `apt_signing_key` is supplied, `InRelease` (clearsigned) and `Release.gpg` (detached signature) are also regenerated.
 8. **Force-push with a lease** – The rewritten history is pushed to the repository's default branch with `--force-with-lease` against the commit that was cloned.  If another workflow publishes a package in the meantime the push is rejected and the run fails without discarding that package; run the prune again afterwards.
