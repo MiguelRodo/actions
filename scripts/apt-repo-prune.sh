@@ -3,6 +3,7 @@
 set -euo pipefail
 
 : "${RETENTION_RAW:?RETENTION_RAW must be set}"
+: "${APT_ARCHIVE_REPOSITORIES:?archive_repositories must be set}"
 : "${PUSH_TOKEN:?PUSH_TOKEN must be set}"
 : "${GITHUB_REPOSITORY:?GITHUB_REPOSITORY must be set}"
 : "${GITHUB_SERVER_URL:?GITHUB_SERVER_URL must be set}"
@@ -48,6 +49,11 @@ CLONED_SHA="$(git -C "$APT_REPO_DIR" rev-parse HEAD)"
 PATHS_TO_REMOVE_FILE="$(mktemp "${RUNNER_TEMP:-/tmp}/apt-prune-paths-XXXXXX")"
 "$SCRIPT_DIR/apt-prune-plan.sh" "$RETENTION" "$APT_REPO_DIR" "$GITHUB_REPOSITORY" > "$PATHS_TO_REMOVE_FILE"
 
+# Validate the mappings on every run, even when the plan is empty.
+(
+  cd "$APT_REPO_DIR"
+  "$SCRIPT_DIR/apt-verify-archive.sh" "$PATHS_TO_REMOVE_FILE"
+)
 if [[ ! -s "$PATHS_TO_REMOVE_FILE" ]]; then
   echo "No history rewrite or push required."
   exit 0
@@ -60,7 +66,6 @@ apt_repository_check_signing "$APT_REPO_DIR"
 
 (
   cd "$APT_REPO_DIR"
-  "$SCRIPT_DIR/apt-verify-archive.sh" "$PATHS_TO_REMOVE_FILE"
   ROOT_COMMIT="$(git rev-list --max-parents=0 HEAD)"
   if git ls-tree -r --name-only "$ROOT_COMMIT" | grep -qFx -f "$PATHS_TO_REMOVE_FILE"; then
     echo "Warning: one or more files to be pruned exist in the root commit." >&2

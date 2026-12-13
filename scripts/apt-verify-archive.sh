@@ -19,6 +19,11 @@ while IFS= read -r entry; do
   repositories["$package"]="$repo"
 done <<<"${APT_ARCHIVE_REPOSITORIES:-}"
 
+if [[ ${#repositories[@]} -eq 0 ]]; then
+  echo "Error: archive_repositories needs at least one mapping." >&2
+  exit 1
+fi
+
 fail() {
   echo "Error: retaining $path and cancelling the entire prune: $1" >&2
   exit 1

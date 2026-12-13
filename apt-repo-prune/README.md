@@ -19,7 +19,7 @@ For every removal candidate, the action looks up the published `vX.Y.Z` release,
 
 If any check fails, the whole run fails before the rewrite. Every package stays in place. Check the named asset and restore a missing upstream release or add the package version to `keep` while investigating. A successful check proves availability at prune time. Protect upstream assets against future deletion separately.
 
-The GitHub CLI reads releases using the workflow's GitHub token. Public upstream releases are supported. If a release is inaccessible the run stops. A no-op prune makes no release requests.
+The GitHub CLI reads releases using the workflow's GitHub token. Public upstream releases are supported. If a release is inaccessible the run stops. An empty plan still checks that the map is present and well formed, but makes no release requests.
 
 ## Usage
 

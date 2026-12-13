@@ -190,6 +190,7 @@ EOF
 
   run env \
     PATH="$MOCK_BIN:$PATH" \
+    APT_ARCHIVE_REPOSITORIES=demo=owner/tool \
     RETENTION_RAW="LATEST" \
     DEFAULT_BRANCH_INPUT="release" \
     APT_SIGNING_KEY="" \
@@ -347,4 +348,14 @@ run_prune() {
   [ "$status" -ne 0 ]
   [[ "$output" == *"Verified pool/main/d/demo/demo_1.0.0_amd64.deb"*"retaining pool/main/d/demo/demo_2.0.0_amd64.deb"* ]]
   ! grep -Eq '^(filter-repo|push) ' "$FAKE_GIT_LOG"
+}
+
+@test "an upgrade without archive mappings fails before cloning" {
+  export FAKE_GIT_LOG="$TEST_ROOT/git.log"
+  write_fake_git
+  unset APT_ARCHIVE_REPOSITORIES
+  run_prune
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"archive_repositories must be set"* ]]
+  [ ! -e "$FAKE_GIT_LOG" ]
 }

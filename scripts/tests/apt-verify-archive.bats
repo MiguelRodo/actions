@@ -77,3 +77,14 @@ MOCK
   [ "$status" -ne 0 ]
   [[ "$output" == *"different historical contents"* ]]
 }
+
+@test "an empty plan still validates the map without calling GitHub" {
+  : > plan
+  echo 'exit 1' > bin/gh
+  run "$VERIFY" plan
+  [ "$status" -eq 0 ]
+  for mapping in '' invalid; do
+    run env APT_ARCHIVE_REPOSITORIES="$mapping" "$VERIFY" plan
+    [ "$status" -ne 0 ]
+  done
+}
