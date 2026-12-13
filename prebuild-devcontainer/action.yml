@@ -1,6 +1,6 @@
 name: "Pre-build Dev Container"
 description: "Builds a devcontainer, pushes it to a container registry tagged with a git tag and SemVer aliases, and optionally updates the prebuild JSON."
-author: "Miguel Rodo <miguel.rodo@uct.ac.za>"
+author: "Miguel Rodo <miguel.rodo@outlook.com>"
 
 branding:
   icon: "box"
