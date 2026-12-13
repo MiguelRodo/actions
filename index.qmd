@@ -25,7 +25,7 @@ Reusable composite GitHub Actions for common CI/CD tasks.
 Reference any action directly in a workflow — no cloning required:
 
 ```yaml
-uses: MiguelRodo/actions/<action-folder-name>@8ede6058c59d4df85f54b1be74bceba971a734d2 # v4 implementation
+uses: MiguelRodo/actions/<action-folder-name>@c84c08fd2f70b83f1785ff2be43bee4e4627da9f # v4.0.0
 ```
 
 ## Migrating to v4
