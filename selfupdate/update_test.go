@@ -39,6 +39,8 @@ func localBinary(t *testing.T) string {
 	if err := os.WriteFile(path, []byte("old"), 0700); err != nil {
 		t.Fatal(err)
 	}
+	ownFixture(t, bin)
+	ownFixture(t, path)
 	return path
 }
 
@@ -96,7 +98,13 @@ func TestStandalone(t *testing.T) {
 	if entries, _ := os.ReadDir(filepath.Dir(path)); len(entries) != 1 || downloads != 0 {
 		t.Fatal("read-only operation wrote state or downloaded a binary")
 	}
+	stateDir := filepath.Join(filepath.Dir(path), ".setupmjr-self-update")
+	if err := os.Mkdir(stateDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	ownFixture(t, stateDir)
 	exercise("new", "0.9.0", true)
+	ownFixture(t, path)
 	exercise("new", "0.10.0", true)
 	if downloads != 1 {
 		t.Fatal("repeat download")
@@ -119,6 +127,7 @@ func TestStandalone(t *testing.T) {
 	}
 	scenario = ""
 	exercise("downgrade", "0.10.0", true, "--version", "0.8.0")
+	ownFixture(t, path)
 	selector = "offline"
 	exercise("new", "0.8.0", true, "--rollback")
 	state := filepath.Join(filepath.Dir(path), ".setupmjr-self-update")

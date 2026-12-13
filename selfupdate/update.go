@@ -121,7 +121,7 @@ func run(tool, repo, current string, args []string, exe string) error {
 			sum = "sha256:" + hash
 		}
 	}
-	next := filepath.Join(stage, filepath.Base(exe))
+	next := filepath.Join(stage, filepath.Base(url))
 	if *rollback {
 		if previous == "" {
 			return fmt.Errorf("no previous binary")
