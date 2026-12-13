@@ -228,12 +228,18 @@ case "$1" in
   -C)
     [ "$3" = "rev-parse" ] && printf 'cloned-sha\n'
     ;;
+  hash-object) printf 'fake-blob\n' ;;
+  ls-tree)
+    if [[ "$2" = root-sha ]]; then
+      printf '100644 blob fake-blob\t%s\n' "$4"
+    fi
+    ;;
   rev-list) printf 'root-sha\n' ;;
   diff) exit 1 ;;
   filter-repo)
     mv pool/main/d/demo/demo_1.0.0_amd64.deb "$FAKE_GIT_LOG.pruned"
     ;;
-  ls-tree | config | remote | add | commit | push) ;;
+  config | remote | add | commit | push) ;;
   *)
     echo "Unexpected git invocation: $*" >&2
     exit 1
@@ -243,6 +249,18 @@ EOF
   chmod +x "$MOCK_BIN/git"
   printf '#!/usr/bin/env bash\nexit 0\n' > "$MOCK_BIN/git-filter-repo"
   chmod +x "$MOCK_BIN/git-filter-repo"
+  export APT_ARCHIVE_REPOSITORIES=demo=owner/tool
+  cat > "$MOCK_BIN/gh" <<'EOF'
+#!/usr/bin/env bash
+case "${*: -1}" in
+  repos/owner/tool/releases/tags/v1.0.0)
+    echo '{"tag_name":"v1.0.0","draft":false,"assets":[{"name":"demo_1.0.0_amd64.deb","id":42,"state":"uploaded"}]}'
+    ;;
+  repos/owner/tool/releases/assets/42) printf '%s' "${FAKE_RELEASE_BYTES:-}" ;;
+  *) exit 1 ;;
+esac
+EOF
+  chmod +x "$MOCK_BIN/gh"
 }
 
 run_prune() {
@@ -308,4 +326,13 @@ run_prune() {
   [ -f "$GNUPGHOME/keep" ]
   ! compgen -G "$TEST_ROOT/apt-prune-paths-*"
   ! grep -q '^push ' "$FAKE_GIT_LOG"
+}
+
+@test "a mismatched archive prevents any history rewrite or push" {
+  export FAKE_GIT_LOG="$TEST_ROOT/git.log" FAKE_RELEASE_BYTES=different
+  write_fake_git
+  run_prune
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"SHA-256 mismatch"* ]]
+  ! grep -Eq '^(filter-repo|push) ' "$FAKE_GIT_LOG"
 }

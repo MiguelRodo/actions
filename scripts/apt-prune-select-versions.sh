@@ -59,6 +59,12 @@ while IFS= read -r -d '' FILE; do
   # Make path relative to repo root
   REL_PATH="${FILE#"${REPO_DIR}/"}"
 
+  # The plan is tab-delimited internally and newline-delimited for filter-repo.
+  if [[ "$REL_PATH" =~ [[:cntrl:]] ]]; then
+    echo "Error: package path contains a control character." >&2
+    exit 1
+  fi
+
   PKG="$(dpkg-deb -f "$FILE" Package 2>/dev/null | tr -d '\n')" || continue
   VER="$(dpkg-deb -f "$FILE" Version 2>/dev/null | tr -d '\n')" || continue
   ARCH="$(dpkg-deb -f "$FILE" Architecture 2>/dev/null | tr -d '\n')" || continue

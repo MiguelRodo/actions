@@ -29,6 +29,11 @@ inputs:
       package's Debian Version field exactly, including any epoch.
     required: false
     default: ""
+  archive_repositories:
+    description: >
+      Upstream GitHub Releases for each Debian package, one package=owner/repository
+      per line. Pruning stops if any removal candidate lacks a verified archive.
+    required: true
   apt_signing_key:
     description: >
       Optional ASCII-armored GPG private key for signing the regenerated apt metadata.
@@ -58,6 +63,8 @@ runs:
       shell: bash
       env:
         RETENTION_RAW: ${{ inputs.retention }}
+        GH_TOKEN: ${{ github.token }}
+        APT_ARCHIVE_REPOSITORIES: ${{ inputs.archive_repositories }}
         APT_PRUNE_KEEP: ${{ inputs.keep }}
         DEFAULT_BRANCH_INPUT: ${{ github.event.repository.default_branch }}
         APT_SIGNING_KEY: ${{ inputs.apt_signing_key }}

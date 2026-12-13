@@ -53,9 +53,6 @@ if [[ ! -s "$PATHS_TO_REMOVE_FILE" ]]; then
   exit 0
 fi
 
-printf 'Pruning the following files from history:\n'
-cat "$PATHS_TO_REMOVE_FILE"
-
 # Validate/import the signing key before rewriting history so a signing problem
 # cannot leave us with a rewritten repository that cannot be published safely.
 apt_repository_setup_signing
@@ -63,6 +60,7 @@ apt_repository_check_signing "$APT_REPO_DIR"
 
 (
   cd "$APT_REPO_DIR"
+  "$SCRIPT_DIR/apt-verify-archive.sh" "$PATHS_TO_REMOVE_FILE"
   ROOT_COMMIT="$(git rev-list --max-parents=0 HEAD)"
   if git ls-tree -r --name-only "$ROOT_COMMIT" | grep -qFx -f "$PATHS_TO_REMOVE_FILE"; then
     echo "Warning: one or more files to be pruned exist in the root commit." >&2

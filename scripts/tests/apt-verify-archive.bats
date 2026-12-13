@@ -1,0 +1,79 @@
+#!/usr/bin/env bats
+
+VERIFY="$(cd "$(dirname "$BATS_TEST_FILENAME")/.." && pwd)/apt-verify-archive.sh"
+
+setup() {
+  cd "$BATS_TEST_TMPDIR"
+  git init -q
+  git config user.name test
+  git config user.email test@example.org
+  mkdir -p pkg/DEBIAN bin pool/main/d
+  cat >pkg/DEBIAN/control <<'CONTROL'
+Package: demo
+Version: 1:2.3.4-1
+Architecture: arm64
+Maintainer: Test <test@example.org>
+Description: Archive verification fixture
+CONTROL
+  export DEB=pool/main/d/demo_2.3.4_arm64.deb
+  dpkg-deb --build pkg "$DEB"
+  cp "$DEB" upstream.deb
+  git add pool
+  git commit -qm package
+  echo "$DEB" >plan
+  export APT_ARCHIVE_REPOSITORIES=$'another=org/another\ndemo=org/upstream'
+  export PATH="$PWD/bin:$PATH"
+  cat >bin/gh <<'MOCK'
+#!/usr/bin/env bash
+case "$*" in
+  "api repos/org/upstream/releases/tags/v2.3.4")
+    case "${SCENARIO:-}" in
+      missing) exit 1 ;;
+      invalid) echo 'invalid json' ;;
+      draft) echo '{"tag_name":"v2.3.4","draft":true,"assets":[{"name":"demo_2.3.4_arm64.deb","state":"uploaded","id":42}]}' ;;
+      wrong-arch) echo '{"tag_name":"v2.3.4","draft":false,"assets":[{"name":"demo_2.3.4_amd64.deb","state":"uploaded","id":42}]}' ;;
+      *) echo '{"tag_name":"v2.3.4","draft":false,"assets":[{"name":"demo_2.3.4_arm64.deb","state":"uploaded","id":42}]}' ;;
+    esac ;;
+  "api -H Accept: application/octet-stream repos/org/upstream/releases/assets/42")
+    cat upstream.deb
+    if [[ "${SCENARIO:-}" = interrupted ]]; then exit 1; fi ;;
+  *) exit 1 ;;
+esac
+MOCK
+  chmod +x bin/gh
+}
+
+@test "published release with exact asset and matching bytes permits pruning" {
+  run "$VERIFY" plan
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Verified $DEB"* ]]
+}
+
+@test "an unverified asset always stops pruning" {
+  for scenario in missing invalid draft wrong-arch interrupted; do
+    run env SCENARIO="$scenario" "$VERIFY" plan
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"retaining $DEB"* ]]
+  done
+  echo changed >upstream.deb
+  run "$VERIFY" plan
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"SHA-256 mismatch"* ]]
+}
+
+@test "unknown and ambiguous mappings cannot authorize a deletion" {
+  for mapping in '' invalid other=org/upstream $'demo=org/upstream\ndemo=org/other'; do
+    run env APT_ARCHIVE_REPOSITORIES="$mapping" "$VERIFY" plan
+    [ "$status" -ne 0 ]
+  done
+}
+
+@test "even an archived current file cannot erase different historical bytes" {
+  echo different >"$DEB"
+  git commit -qam changed
+  cp upstream.deb "$DEB"
+  git commit -qam restored
+  run "$VERIFY" plan
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"different historical contents"* ]]
+}
