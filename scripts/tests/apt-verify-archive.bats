@@ -17,6 +17,8 @@ Description: Archive verification fixture
 CONTROL
   export DEB=pool/main/d/demo_2.3.4_arm64.deb
   dpkg-deb --build pkg "$DEB"
+  mkdir -p dists/stable/main/binary-arm64
+  printf 'Package: demo\nVersion: 1:2.3.4-1\nArchitecture: arm64\nFilename: %s\nSize: %s\nSHA256: %s\n' "$DEB" "$(stat -c %s "$DEB")" "$(sha256sum "$DEB" | cut -d' ' -f1)" >dists/stable/main/binary-arm64/Packages
   cp "$DEB" upstream.deb
   git add pool
   git commit -qm package
@@ -87,4 +89,54 @@ MOCK
     run env APT_ARCHIVE_REPOSITORIES="$mapping" "$VERIFY" plan
     [ "$status" -ne 0 ]
   done
+}
+
+@test "the ledger survives simulated cleanup and verifies a restored asset" {
+  "$VERIFY" plan
+  cp archive.json original
+  "$VERIFY" plan
+  cmp original archive.json
+  rm "$DEB"
+  jq -e '.records | length == 1 and .[0].status == "verified" and
+    .[0].version == "1:2.3.4-1" and .[0].architecture == "arm64" and
+    .[0].asset_url == "https://github.com/org/upstream/releases/download/v2.3.4/demo_2.3.4_arm64.deb"' archive.json
+  grep -Fq "$(jq -r '.records[0].sha256' archive.json)" ARCHIVE.md
+  gh api -H 'Accept: application/octet-stream' repos/org/upstream/releases/assets/42 > restored.deb
+  printf '%s  restored.deb\n' "$(jq -r '.records[0].sha256' archive.json)" | sha256sum -c -
+}
+
+@test "unreadable packages and corrupt archives identify the failing path and stop pruning" {
+  echo invalid >archive.json
+  run "$VERIFY" plan
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"retaining $DEB"* ]]
+  [ "$(cat archive.json)" = invalid ]
+  echo invalid >"$DEB"
+  run "$VERIFY" plan
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"retaining $DEB"* ]]
+}
+
+@test "publication evidence survives verification and retries cannot downgrade it" {
+  local commit
+  commit=$(git rev-parse HEAD)
+  local record=(python3 "$(dirname "$VERIFY")/record-apt-package.py" . "$DEB" demo 1:2.3.4-1 arm64 org/upstream v2.3.4 unverified "$commit")
+  "${record[@]}"
+  "$VERIFY" plan
+  "${record[@]}"
+  jq -e --arg commit "$commit" '(.records | map(.status)) == ["unverified","verified"] and
+    .records[1].source_commit == $commit' archive.json
+  echo changed >"$DEB"
+  run "${record[@]}"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"Conflicting APT publication"* ]]
+}
+
+@test "a reused filename cannot conceal different bytes from an earlier revision" {
+  "$VERIFY" plan
+  jq '.records[0].version = "1:2.3.4-2" | .records[0].sha256 = ("0"*64)' archive.json >old
+  mv old archive.json
+  run "$VERIFY" plan
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"Conflicting APT publication for filename"* ]]
 }

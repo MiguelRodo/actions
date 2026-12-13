@@ -175,6 +175,8 @@ case "$1" in
     printf '%s\n' "$GIT_ASKPASS" > "$FAKE_ASKPASS_PATH_FILE"
     destination="${*: -1}"
     mkdir -p "$destination/.git" "$destination/pool/main/d/demo" "$destination/dists/stable"
+    mkdir -p "$destination/dists/stable/main/binary-amd64"
+    printf 'Package: demo\nVersion: 1.0.0\nArchitecture: amd64\nFilename: pool/main/d/demo/demo_1.0.0_amd64.deb\nSize: 0\nSHA256: %s\n' "$(sha256sum </dev/null | cut -d' ' -f1)" >"$destination/dists/stable/main/binary-amd64/Packages"
     touch "$destination/pool/main/d/demo/demo_1.0.0_amd64.deb"
     ;;
   -C)
@@ -220,6 +222,8 @@ case "$1" in
   clone)
     destination="${*: -1}"
     mkdir -p "$destination/.git" "$destination/pool/main/d/demo" "$destination/dists/stable"
+    mkdir -p "$destination/dists/stable/main/binary-amd64"
+    printf 'Package: demo\nVersion: 1.0.0\nArchitecture: amd64\nFilename: pool/main/d/demo/demo_1.0.0_amd64.deb\nSize: 0\nSHA256: %s\n' "$(sha256sum </dev/null | cut -d' ' -f1)" >"$destination/dists/stable/main/binary-amd64/Packages"
     touch "$destination/pool/main/d/demo/demo_1.0.0_amd64.deb"
     touch "$destination/pool/main/d/demo/demo_2.0.0_amd64.deb"
     if [[ "${THREE_VERSIONS:-}" == true ]]; then
@@ -241,6 +245,8 @@ case "$1" in
   rev-list) printf 'root-sha\n' ;;
   diff) exit 1 ;;
   filter-repo)
+    grep -Fxq 'commit -m Record verified Debian release assets before pruning' "$FAKE_GIT_LOG"
+    jq -e '.records[0].status == "verified"' archive.json
     mv pool/main/d/demo/demo_1.0.0_amd64.deb "$FAKE_GIT_LOG.pruned"
     ;;
   config | remote | add | commit | push) ;;

@@ -28,6 +28,42 @@ uses: MiguelRodo/actions/<action-folder-name>@v3
 
 Use a specific `vX.Y.Z` tag when you want an exact release, or pin a full commit SHA for the strongest supply-chain reproducibility.
 
+## Preparing for v4
+
+The v4 changes below are pending release. Existing v3 pins keep their current
+behaviour. Check [published releases](https://github.com/MiguelRodo/actions/releases)
+before upgrading and replace example refs with the full reviewed release commit.
+
+- Remove calls to `setup-project-infrastructure` before moving to v4.
+- Set `archive_repositories` in every APT prune workflow, including workflows
+  with nothing to remove. Keep the signing key and protect pinned versions with
+  `keep`. Review the [APT upgrade guide](apt-repo-prune/README.md) before the first cleanup.
+- Use full Git history for source release workflows. For Dev Container builds,
+  registry history supplies the version. A tag such as `python-v1.0.0` builds
+  the Python branch image. A plain `v1.0.0` targets `main`. Queue manual and
+  tag builds that publish to the same image together.
+- Give the Quarto publisher exclusive use of `gh-pages` and a shared concurrency
+  group across all workflows that publish the site.
+
+## Distributing command-line tools
+
+Publish the versioned binaries, archives, checksums and Debian packages before
+finalising an immutable release. Keep Homebrew and Scoop pointed at the tagged
+assets. The [Go release guide](go-version-release/README.md) covers publication and recovery.
+For a user-local install, follow the instructions for
+[setupmjr](https://github.com/MiguelRodo/setupmjr#readme),
+[repos](https://github.com/MiguelRodo/repos#readme),
+[pj](https://github.com/MiguelRodo/pj#readme) or
+[projects](https://github.com/MiguelRodo/github-projects-skill#readme).
+Check each tool's help before using `self-update`. Older versions of pj may
+interpret those words as a prompt.
+
+For reproducible research containers, pin the
+[utils Feature](https://github.com/MiguelRodo/DevContainerFeatures/tree/main/src/utils)
+and trusted binary hashes. APT remains available for system-wide upgrades.
+The [Debian repository](https://github.com/MiguelRodo/apt-miguelrodo#readme)
+documents historical package recovery and migration between channels.
+
 ## Migrating from v2 to v3
 
 - `prebuild-devcontainer`: replace the removed `tag` input with `version`.

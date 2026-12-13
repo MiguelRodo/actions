@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    # Test stacked PRs against their immediate base before they reach main.
 
 jobs:
   actionlint:

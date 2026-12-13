@@ -49,7 +49,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: MiguelRodo/actions/apt-repo-prune@v3
+      - uses: MiguelRodo/actions/apt-repo-prune@<reviewed-v4-commit-sha>
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           archive_repositories: |
@@ -91,7 +91,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: MiguelRodo/actions/apt-repo-prune@v3
+      - uses: MiguelRodo/actions/apt-repo-prune@<reviewed-v4-commit-sha>
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           archive_repositories: |
@@ -136,3 +136,20 @@ jobs:
 - Only `.deb` files with plain `X.Y.Z` upstream versions are considered, optionally with an epoch (`1:2.0.0`) and a Debian revision starting with a digit (`2.0.0-1`).  Other versions, such as `2.0.0-rc1`, are left untouched.  Versions are compared with `dpkg --compare-versions` including the epoch; the epoch is ignored only when grouping versions into major or minor series.
 - `keep` entries are `package=version`, separated by newlines or commas, and apply to every architecture.  The version must match the package's `Version` field exactly, including any epoch.
 - Each package architecture is evaluated independently, so you can have `amd64` at version `2.1.0` while `arm64` is still at `2.0.0` and both will be treated separately.
+
+## Recovering older packages
+
+The publisher records the package, version, architecture, upstream tag and source commit,
+file size and SHA-256 in `archive.json`. A publication starts as `unverified`. Before
+rewriting history, pruning appends a `verified` observation for each package whose
+upstream bytes it checked, including older packages without a publication record.
+The action regenerates `ARCHIVE.md` in the same push. Keep both files in the repository.
+Before recording a package, the action checks its path, package name, version,
+architecture, size and digest against the same entry in the APT index.
+Both paths require Python 3.11 or newer. A corrupt ledger or a conflicting published
+digest stops the push.
+
+To restore a package, select the verified entry for the exact version and architecture
+in a trusted checkout. Download its versioned asset and compare its SHA-256 with that
+entry before installing it. A mutable release can change or disappear after verification.
+The ledger records evidence and cannot restore missing bytes on its own.
