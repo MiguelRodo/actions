@@ -221,6 +221,9 @@ case "$1" in
     mkdir -p "$destination/.git" "$destination/pool/main/d/demo" "$destination/dists/stable"
     touch "$destination/pool/main/d/demo/demo_1.0.0_amd64.deb"
     touch "$destination/pool/main/d/demo/demo_2.0.0_amd64.deb"
+    if [[ "${THREE_VERSIONS:-}" == true ]]; then
+      touch "$destination/pool/main/d/demo/demo_3.0.0_amd64.deb"
+    fi
     if [ "${FAKE_SIGNED:-}" = "true" ]; then
       touch "$destination/dists/stable/InRelease"
     fi
@@ -334,5 +337,14 @@ run_prune() {
   run_prune
   [ "$status" -ne 0 ]
   [[ "$output" == *"SHA-256 mismatch"* ]]
+  ! grep -Eq '^(filter-repo|push) ' "$FAKE_GIT_LOG"
+}
+
+@test "one verified archive cannot authorize pruning another missing asset" {
+  export FAKE_GIT_LOG="$TEST_ROOT/git.log" THREE_VERSIONS=true
+  write_fake_git
+  run_prune
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"Verified pool/main/d/demo/demo_1.0.0_amd64.deb"*"retaining pool/main/d/demo/demo_2.0.0_amd64.deb"* ]]
   ! grep -Eq '^(filter-repo|push) ' "$FAKE_GIT_LOG"
 }
