@@ -11,6 +11,16 @@ The action is designed for repositories that are managed by the [go-version-rele
 >
 > This action supports **Linux runners only**.  Use `ubuntu-latest` or another Linux runner.
 
+## Archive requirements
+
+**Before upgrading**, add `archive_repositories` to the caller. Map each Debian package name to the GitHub repository that publishes it. Keep the original asset filename in APT. Select an action commit that includes this check. Older pins do not enforce it.
+
+For every removal candidate, the action looks up the published `vX.Y.Z` release, ignoring the Debian epoch and revision when choosing the release tag. It downloads the uploaded asset with the exact same filename and compares the SHA-256 of its bytes against the local package. This checks the entire file, including its package metadata and architecture. It also checks the Git history for different contents under the same path.
+
+If any check fails, the whole run fails before the rewrite. Every package stays in place. Check the named asset and restore a missing upstream release or add the package version to `keep` while investigating. A successful check proves availability at prune time. Protect upstream assets against future deletion separately.
+
+The GitHub CLI reads releases using the workflow's GitHub token. Public upstream releases are supported. If a release is inaccessible the run stops. An empty plan still checks that the map is present and well formed, but makes no release requests.
+
 ## Usage
 
 ### With an encrypted GPG signing key
@@ -42,10 +52,15 @@ jobs:
       - uses: MiguelRodo/actions/apt-repo-prune@v3
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          archive_repositories: |
+            pj=MiguelRodo/pj
+            projects=MiguelRodo/github-projects-skill
+            repos=MiguelRodo/repos
+            setupmjr=MiguelRodo/setupmjr
           retention: ${{ inputs.retention || 'latest-per-major' }}
           # Optional: versions that consumers pin and must never be pruned.
           keep: |
-            mytool=1.4.2
+            setupmjr=0.10.0
           apt_signing_key: ${{ secrets.APT_SIGNING_KEY }}
           apt_signing_key_passphrase: ${{ secrets.APT_SIGNING_KEY_PASSPHRASE }}
 ```
@@ -79,6 +94,11 @@ jobs:
       - uses: MiguelRodo/actions/apt-repo-prune@v3
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          archive_repositories: |
+            pj=MiguelRodo/pj
+            projects=MiguelRodo/github-projects-skill
+            repos=MiguelRodo/repos
+            setupmjr=MiguelRodo/setupmjr
           retention: ${{ inputs.retention || 'latest-per-major' }}
           apt_signing_key: ${{ secrets.APT_SIGNING_KEY }}
           # apt_signing_key_passphrase is omitted — unencrypted keys do not need it
@@ -93,6 +113,7 @@ jobs:
 | `token` | GitHub token with contents: write permission on the current repository. | Yes | — |
 | `retention` | Version retention policy (case-insensitive). 'latest' – keep only the newest version per (package, arch) pair. 'latest-per-minor' – keep the highest patch release for each major.minor series. 'latest-per-major' (default) – keep the highest minor.patch release for each major series. | No | `latest-per-major` |
 | `keep` | Optional newline- or comma-separated package=version entries that are never pruned (for example versions pinned by consumers). Versions must match the package's Debian Version field exactly, including any epoch. | No | `""` |
+| `archive_repositories` | Upstream GitHub Releases for each Debian package, one package=owner/repository per line. Pruning stops if any removal candidate lacks a verified archive. | Yes | — |
 | `apt_signing_key` | Optional ASCII-armored GPG private key for signing the regenerated apt metadata. Required when the repository already has InRelease or Release.gpg; the prune fails rather than publish unsigned metadata for a signed repository. | No | `""` |
 | `apt_signing_key_passphrase` | Optional passphrase for apt_signing_key. | No | `""` |
 <!-- action-inputs:end -->
@@ -102,14 +123,15 @@ jobs:
 1. **Clone** – The current repository is cloned with its full history using the provided token for authentication.
 2. **Validate structure** – The action checks that `pool/main/` and `dists/stable/` exist (the layout produced by `go-version-release`).
 3. **Select files to remove** – `scripts/apt-prune-select-versions.sh` reads every `.deb` file via `dpkg-deb`, groups versions by `(package, arch)`, and outputs the relative paths of files that fall outside the retention window.  Versions listed in `keep` are skipped entirely: they are never removed and do not count towards retention.
-4. **Check signing** – If the repository already has `dists/stable/InRelease` or `Release.gpg` and no `apt_signing_key` is supplied, the action fails before rewriting anything rather than publish unsigned metadata for a signed repository.
-5. **Rewrite history** – [`git filter-repo`](https://github.com/newren/git-filter-repo) removes the selected files from every commit, including the root commit when it contains target files (which will change the root commit SHA).
-6. **Regenerate metadata** – `Packages`, `Packages.gz`, and `Release` are rebuilt from the remaining `.deb` files.  When `apt_signing_key` is supplied, `InRelease` (clearsigned) and `Release.gpg` (detached signature) are also regenerated.
-7. **Force-push with a lease** – The rewritten history is pushed to the repository's default branch with `--force-with-lease` against the commit that was cloned.  If another workflow publishes a package in the meantime the push is rejected and the run fails without discarding that package; run the prune again afterwards.
+4. **Verify archives** – Validate the repository map. If the plan is empty, exit without downloads or signing. Otherwise check every candidate against the mapped upstream release and its Git history.
+5. **Check signing** – Stop before rewriting history if the repository already has `dists/stable/InRelease` or `Release.gpg` and no `apt_signing_key` was supplied.
+6. **Rewrite history** – [`git filter-repo`](https://github.com/newren/git-filter-repo) removes the selected files from every commit, including the root commit when it contains target files (which will change the root commit SHA).
+7. **Regenerate metadata** – `Packages`, `Packages.gz`, and `Release` are rebuilt from the remaining `.deb` files.  When `apt_signing_key` is supplied, `InRelease` (clearsigned) and `Release.gpg` (detached signature) are also regenerated.
+8. **Force-push with a lease** – The rewritten history is pushed to the repository's default branch with `--force-with-lease` against the commit that was cloned.  If another workflow publishes a package in the meantime the push is rejected and the run fails without discarding that package; run the prune again afterwards.
 
 ## Notes
 
-- The action requires `dpkg-deb`, `dpkg-scanpackages`, and `apt-ftparchive` to be available on the runner.  These are pre-installed on `ubuntu-latest`.
+- The action requires `gh`, `jq`, `sha256sum`, `dpkg-deb`, `dpkg-scanpackages`, and `apt-ftparchive` to be available on the runner.  These are pre-installed on `ubuntu-latest`.
 - `git-filter-repo` is installed automatically via `pip` if it is not already present.
 - Only `.deb` files with plain `X.Y.Z` upstream versions are considered, optionally with an epoch (`1:2.0.0`) and a Debian revision starting with a digit (`2.0.0-1`).  Other versions, such as `2.0.0-rc1`, are left untouched.  Versions are compared with `dpkg --compare-versions` including the epoch; the epoch is ignored only when grouping versions into major or minor series.
 - `keep` entries are `package=version`, separated by newlines or commas, and apply to every architecture.  The version must match the package's `Version` field exactly, including any epoch.

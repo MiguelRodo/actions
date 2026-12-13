@@ -339,3 +339,15 @@ run_select() {
   [ "$status" -ne 0 ]
   [[ "$output" == *"package=version"* ]]
 }
+
+@test "a package path cannot inject plan fields or lines" {
+  for separator in $'\n' $'\t'; do
+    directory="$REPO_DIR/pool/main/one${separator}two"
+    mkdir -p "$directory"
+    touch "$directory/demo_1.0.0_amd64.deb"
+    run_select latest
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"package path contains a control character"* ]]
+    rm "$directory/demo_1.0.0_amd64.deb"
+  done
+}
