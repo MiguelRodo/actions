@@ -114,3 +114,18 @@ MOCK
   [ "$status" -ne 0 ]
   [[ "$output" == *"retaining $DEB"* ]]
 }
+
+@test "publication evidence survives verification and retries cannot downgrade it" {
+  local commit
+  commit=$(git rev-parse HEAD)
+  local record=(python3 "$(dirname "$VERIFY")/record-apt-package.py" . "$DEB" demo 1:2.3.4-1 arm64 org/upstream v2.3.4 unverified "$commit")
+  "${record[@]}"
+  "$VERIFY" plan
+  "${record[@]}"
+  jq -e --arg commit "$commit" '(.records | map(.status)) == ["unverified","verified"] and
+    .records[1].source_commit == $commit' archive.json
+  echo changed >"$DEB"
+  run "${record[@]}"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"Conflicting APT publication"* ]]
+}

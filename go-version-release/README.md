@@ -218,3 +218,25 @@ It appends the versioned asset URL, package metadata, SHA-256 and source commit
 to `archive.json` and renders `ARCHIVE.md` in the APT repository. It refuses to
 overwrite a pool file with different bytes. The [prune action](../apt-repo-prune/)
 independently checks the upstream asset before removing a package from APT.
+
+### Immutable releases
+
+Use the pinned GoReleaser v2.20.6 with ordinary published releases. It creates a
+draft, uploads the configured assets and publishes the draft. Include every binary,
+archive, checksum and Debian package in that run. Keep Homebrew and Scoop configured
+as publishers. The moving Git aliases are separate refs and must never have their
+own immutable GitHub Releases.
+
+For the first release after enabling immutability, inspect the release and compare
+the uploaded files with the build matrix. Check each architecture, checksums, the
+signed APT index and the tap and bucket updates. Older mutable releases remain
+mutable. A tag created before a failed build can be retried on the same commit
+while no immutable release exists.
+
+If APT publication fails after publication, do not rebuild or replace release
+assets. In a clean checkout of the release tag, download the exact Debian assets
+into an empty `dist/` with `gh release download "$TAG" --pattern '*.deb' --dir dist`.
+Check the expected file list and run `gh release verify-asset "$TAG" "$file"` for
+each immutable asset. Retry only the shared APT publisher with the original signing
+and repository inputs. Check aliases, Homebrew and Scoop independently before
+resuming updates. A defective published binary requires a new version.

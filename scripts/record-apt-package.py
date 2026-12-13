@@ -26,12 +26,20 @@ def record(root, path, package, version, arch, repo, tag, status, commit=None):
                 asset_url=f'https://github.com/{repo}/releases/download/{quote(tag, safe="")}/{quote(path.name)}',
                 source_commit=commit or None, apt_evidence=str(path), status=status)
     records = data['records']
+    latest = None
     for old in records:
         if (old['package'], old['version'], old['architecture']) != (package, version, arch):
             continue
         if old['sha256'] != digest and old['apt_evidence']:
             sys.exit(f'Conflicting APT publication for {path}')
-        if old == item:
+        if (old['filename'], old['repository'], old['tag'], old['sha256']) == (path.name, repo, tag, digest):
+            latest = old
+    if latest:
+        if latest['status'] == 'verified' and status == 'unverified':
+            return
+        if not commit:
+            item['source_commit'] = latest['source_commit']
+        if latest == item:
             return
     records.append(item)
     page.write_text(render(records))
