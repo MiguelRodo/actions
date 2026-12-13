@@ -32,6 +32,10 @@ FILES_SCRIPT="$ROOT_DIR/scripts/prebuild-devcontainer-files.sh"
   [ "$status" -ne 0 ]
   [[ "$output" == *"relative"* ]]
 
+  run "$FILES_SCRIPT" resolve ".//config/.devcontainer"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"relative"* ]]
+
   run "$FILES_SCRIPT" resolve "../outside/.devcontainer"
   [ "$status" -ne 0 ]
   [[ "$output" == *"traverse"* ]]
