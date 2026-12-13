@@ -81,7 +81,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-96e7cdb913fa55cb0816f9e453587b79.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -224,7 +224,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <!-- generated-from-action-readme -->
 <!-- This page is generated from apt-repo-prune/README.md. -->
-<p>Composite action for pruning superseded <code>.deb</code> package versions from a GitHub-hosted apt repository. The action rewrites the full Git history of the target repository so that removed binaries are eliminated entirely—not just from the tip—then regenerates the apt metadata and force-pushes the result.</p>
+<p>Composite action for pruning superseded <code>.deb</code> package versions from a GitHub-hosted apt repository. The action rewrites the full Git history of the target repository so that removed binaries are no longer reachable from any commit—not just the tip—then regenerates the apt metadata and force-pushes the result. GitHub may retain unreachable objects for some time (for example through forks, pull request refs or cached views), so do not rely on pruning to remove sensitive content.</p>
 <p>The action is designed for repositories that are managed by the <a href="./go-version-release.html">go-version-release</a> action in this repository; it validates the expected <code>pool/main/</code> and <code>dists/stable/</code> structure before proceeding.</p>
 <blockquote class="blockquote">
 <p>[!IMPORTANT] Because history is rewritten every run requires a <strong>force-push</strong>. Ensure the default branch does <strong>not</strong> have force-push protection enabled (or that the token used has bypass permission).</p>
@@ -262,8 +262,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">with</span><span class="kw">:</span></span>
 <span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">token</span><span class="kw">:</span><span class="at"> ${{ secrets.GITHUB_TOKEN }}</span></span>
 <span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">retention</span><span class="kw">:</span><span class="at"> ${{ inputs.retention || 'latest-per-major' }}</span></span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_signing_key</span><span class="kw">:</span><span class="at"> ${{ secrets.APT_SIGNING_KEY }}</span></span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_signing_key_passphrase</span><span class="kw">:</span><span class="at"> ${{ secrets.APT_SIGNING_KEY_PASSPHRASE }}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="co">          # Optional: versions that consumers pin and must never be pruned.</span></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="fu">          keep</span><span class="kw">: </span><span class="ch">|</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>            mytool=1.4.2</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_signing_key</span><span class="kw">:</span><span class="at"> ${{ secrets.APT_SIGNING_KEY }}</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_signing_key_passphrase</span><span class="kw">:</span><span class="at"> ${{ secrets.APT_SIGNING_KEY_PASSPHRASE }}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="with-an-unencrypted-gpg-signing-key-no-passphrase" class="level3">
 <h3 class="anchored" data-anchor-id="with-an-unencrypted-gpg-signing-key-no-passphrase">With an unencrypted GPG signing key (no passphrase)</h3>
@@ -331,12 +334,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td><code>latest-per-major</code></td>
 </tr>
 <tr class="odd">
-<td><code>apt_signing_key</code></td>
-<td>Optional ASCII-armored GPG private key for signing the regenerated apt metadata. When omitted only the unsigned Release file is written and any stale InRelease / Release.gpg files are removed.</td>
+<td><code>keep</code></td>
+<td>Optional newline- or comma-separated package=version entries that are never pruned (for example versions pinned by consumers). Versions must match the package’s Debian Version field exactly, including any epoch.</td>
 <td style="text-align: center;">No</td>
 <td><code>""</code></td>
 </tr>
 <tr class="even">
+<td><code>apt_signing_key</code></td>
+<td>Optional ASCII-armored GPG private key for signing the regenerated apt metadata. Required when the repository already has InRelease or Release.gpg; the prune fails rather than publish unsigned metadata for a signed repository.</td>
+<td style="text-align: center;">No</td>
+<td><code>""</code></td>
+</tr>
+<tr class="odd">
 <td><code>apt_signing_key_passphrase</code></td>
 <td>Optional passphrase for apt_signing_key.</td>
 <td style="text-align: center;">No</td>
@@ -351,10 +360,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ol type="1">
 <li><strong>Clone</strong> – The current repository is cloned with its full history using the provided token for authentication.</li>
 <li><strong>Validate structure</strong> – The action checks that <code>pool/main/</code> and <code>dists/stable/</code> exist (the layout produced by <code>go-version-release</code>).</li>
-<li><strong>Select files to remove</strong> – <code>scripts/apt-prune-select-versions.sh</code> reads every <code>.deb</code> file via <code>dpkg-deb</code>, groups versions by <code>(package, arch)</code>, and outputs the relative paths of files that fall outside the retention window.</li>
+<li><strong>Select files to remove</strong> – <code>scripts/apt-prune-select-versions.sh</code> reads every <code>.deb</code> file via <code>dpkg-deb</code>, groups versions by <code>(package, arch)</code>, and outputs the relative paths of files that fall outside the retention window. Versions listed in <code>keep</code> are skipped entirely: they are never removed and do not count towards retention.</li>
+<li><strong>Check signing</strong> – If the repository already has <code>dists/stable/InRelease</code> or <code>Release.gpg</code> and no <code>apt_signing_key</code> is supplied, the action fails before rewriting anything rather than publish unsigned metadata for a signed repository.</li>
 <li><strong>Rewrite history</strong> – <a href="https://github.com/newren/git-filter-repo"><code>git filter-repo</code></a> removes the selected files from every commit, including the root commit when it contains target files (which will change the root commit SHA).</li>
 <li><strong>Regenerate metadata</strong> – <code>Packages</code>, <code>Packages.gz</code>, and <code>Release</code> are rebuilt from the remaining <code>.deb</code> files. When <code>apt_signing_key</code> is supplied, <code>InRelease</code> (clearsigned) and <code>Release.gpg</code> (detached signature) are also regenerated.</li>
-<li><strong>Force-push</strong> – The rewritten history is pushed to the repository’s default branch with <code>--force</code>.</li>
+<li><strong>Force-push with a lease</strong> – The rewritten history is pushed to the repository’s default branch with <code>--force-with-lease</code> against the commit that was cloned. If another workflow publishes a package in the meantime the push is rejected and the run fails without discarding that package; run the prune again afterwards.</li>
 </ol>
 </section>
 <section id="notes" class="level2">
@@ -362,7 +372,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ul>
 <li>The action requires <code>dpkg-deb</code>, <code>dpkg-scanpackages</code>, and <code>apt-ftparchive</code> to be available on the runner. These are pre-installed on <code>ubuntu-latest</code>.</li>
 <li><code>git-filter-repo</code> is installed automatically via <code>pip</code> if it is not already present.</li>
-<li>Only <code>.deb</code> files with plain <code>X.Y.Z</code> semver versions are considered; files with non-semver versions are left untouched.</li>
+<li>Only <code>.deb</code> files with plain <code>X.Y.Z</code> upstream versions are considered, optionally with an epoch (<code>1:2.0.0</code>) and a Debian revision starting with a digit (<code>2.0.0-1</code>). Other versions, such as <code>2.0.0-rc1</code>, are left untouched. Versions are compared with <code>dpkg --compare-versions</code> including the epoch; the epoch is ignored only when grouping versions into major or minor series.</li>
+<li><code>keep</code> entries are <code>package=version</code>, separated by newlines or commas, and apply to every architecture. The version must match the package’s <code>Version</code> field exactly, including any epoch.</li>
 <li>Each package architecture is evaluated independently, so you can have <code>amd64</code> at version <code>2.1.0</code> while <code>arm64</code> is still at <code>2.0.0</code> and both will be treated separately.</li>
 </ul>
 

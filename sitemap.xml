@@ -1,47 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://MiguelRodo.github.io/actions/prebuild-devcontainer.html</loc>
-    <lastmod>2026-12-13T04:47:17.621Z</lastmod>
-  </url>
-  <url>
-    <loc>https://MiguelRodo.github.io/actions/rust-version-release.html</loc>
-    <lastmod>2026-12-13T04:47:17.622Z</lastmod>
-  </url>
-  <url>
-    <loc>https://MiguelRodo.github.io/actions/setup-project-infrastructure.html</loc>
-    <lastmod>2026-12-13T04:47:17.623Z</lastmod>
-  </url>
-  <url>
-    <loc>https://MiguelRodo.github.io/actions/index.html</loc>
-    <lastmod>2026-12-13T04:47:17.621Z</lastmod>
+    <loc>https://MiguelRodo.github.io/actions/CONTRIBUTING.html</loc>
+    <lastmod>2026-12-13T07:15:51.952Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/actions/SECURITY.html</loc>
-    <lastmod>2026-12-13T04:47:17.621Z</lastmod>
+    <lastmod>2026-12-13T07:15:51.952Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/actions/version-release.html</loc>
-    <lastmod>2026-12-13T04:47:17.623Z</lastmod>
-  </url>
-  <url>
-    <loc>https://MiguelRodo.github.io/actions/r-version-release.html</loc>
-    <lastmod>2026-12-13T04:47:17.622Z</lastmod>
-  </url>
-  <url>
-    <loc>https://MiguelRodo.github.io/actions/go-version-release.html</loc>
-    <lastmod>2026-12-13T04:47:17.621Z</lastmod>
-  </url>
-  <url>
-    <loc>https://MiguelRodo.github.io/actions/CONTRIBUTING.html</loc>
-    <lastmod>2026-12-13T04:47:17.621Z</lastmod>
-  </url>
-  <url>
-    <loc>https://MiguelRodo.github.io/actions/publish-quarto-site.html</loc>
-    <lastmod>2026-12-13T04:47:17.621Z</lastmod>
+    <lastmod>2026-12-13T07:15:51.956Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/actions/apt-repo-prune.html</loc>
-    <lastmod>2026-12-13T04:47:17.621Z</lastmod>
+    <lastmod>2026-12-13T07:15:51.952Z</lastmod>
+  </url>
+  <url>
+    <loc>https://MiguelRodo.github.io/actions/rust-version-release.html</loc>
+    <lastmod>2026-12-13T07:15:51.953Z</lastmod>
+  </url>
+  <url>
+    <loc>https://MiguelRodo.github.io/actions/go-version-release.html</loc>
+    <lastmod>2026-12-13T07:15:51.952Z</lastmod>
+  </url>
+  <url>
+    <loc>https://MiguelRodo.github.io/actions/setup-project-infrastructure.html</loc>
+    <lastmod>2026-12-13T07:15:51.955Z</lastmod>
+  </url>
+  <url>
+    <loc>https://MiguelRodo.github.io/actions/index.html</loc>
+    <lastmod>2026-12-13T07:15:51.953Z</lastmod>
+  </url>
+  <url>
+    <loc>https://MiguelRodo.github.io/actions/prebuild-devcontainer.html</loc>
+    <lastmod>2026-12-13T07:15:51.953Z</lastmod>
+  </url>
+  <url>
+    <loc>https://MiguelRodo.github.io/actions/r-version-release.html</loc>
+    <lastmod>2026-12-13T07:15:51.953Z</lastmod>
+  </url>
+  <url>
+    <loc>https://MiguelRodo.github.io/actions/publish-quarto-site.html</loc>
+    <lastmod>2026-12-13T07:15:51.953Z</lastmod>
   </url>
 </urlset>
