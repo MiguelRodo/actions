@@ -1,6 +1,6 @@
 # Go Version and Release Action
 
-Standalone composite action for pure Go releases. It resolves a semantic version, optionally validates strict progression from the latest semver tag, creates/pushes the release tag, updates floating major/minor tags, runs GoReleaser for native publishing (GitHub Releases/Homebrew/Scoop via `.goreleaser.yml`), and can also publish generated `.deb` artifacts to a separate GitHub repository as a structured apt repository.
+Standalone composite action for pure Go releases. It resolves a semantic version, optionally validates strict progression from the latest semver tag, creates/pushes the release tag, runs GoReleaser for native publishing (GitHub Releases/Homebrew/Scoop via `.goreleaser.yml`), can publish generated `.deb` artifacts to a separate GitHub repository as a structured apt repository, and updates the floating major, minor and `latest` tags.
 
 ## Usage
 
@@ -49,6 +49,10 @@ on:
         required: false
         type: string
 
+concurrency:
+  group: publish-release
+  queue: max
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -75,7 +79,7 @@ jobs:
 ```
 
 > [!IMPORTANT]
-> Use `fetch-depth: 0` on checkout so the action can inspect existing tags.
+> `fetch-depth: 0` on checkout is required so the action can inspect existing tags.
 >
 > This action currently supports Linux runners only. Use a Linux runner such as `ubuntu-latest`.
 
@@ -85,9 +89,9 @@ jobs:
 
 | Input | Description | Required | Default |
 | --- | --- | :---: | --- |
-| `github_token` | GitHub token for pushing tags and publishing releases. | Yes | — |
+| `github_token` | GitHub token for GoReleaser publishing and default apt_repo_token; pushes to this repository use the checkout credentials. | Yes | — |
 | `apt_repo_token` | Token with write access to apt_repo; defaults to github_token. | No | `""` |
-| `apt_signing_key` | ASCII-armoured GPG private key for signing APT metadata; leave blank for unsigned metadata. | No | `""` |
+| `apt_signing_key` | ASCII-armoured GPG private key for signing APT metadata; required for an already signed repository. | No | `""` |
 | `apt_signing_key_passphrase` | Passphrase for apt_signing_key; leave blank for an unencrypted key. | No | `""` |
 | `version` | Exact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to use bump_type. | No | `""` |
 | `bump_type` | Version component to bump: patch, minor, or major. Leave blank when version is set. | No | `""` |
@@ -97,6 +101,7 @@ jobs:
 | `goreleaser_config` | Path to the GoReleaser config file (e.g. .goreleaser.yml). | No | `.goreleaser.yml` |
 | `scoop_token` | Token for publishing Scoop manifests to an external repository. | No | `""` |
 | `homebrew_token` | Token for publishing Homebrew formulae to an external repository. | No | `""` |
+| `goreleaser_version` | GoReleaser version to run (e.g. v2.20.6). | No | `v2.20.6` |
 <!-- action-inputs:end -->
 
 <!-- action-outputs:start -->
@@ -114,7 +119,7 @@ jobs:
 - If `bump_type` is provided, the action computes the next version from the latest
   semver tag using `scripts/apply-version-bump.sh`.
 - If `version` is provided, it is used directly (after stripping optional leading `v`).
-- If neither is provided, tag-triggered workflows use `github.ref_name`.
+- A pushed release tag takes precedence over version inputs. A bump on an already tagged commit reuses its version.
 - If both are provided, the action fails.
 
 ## Version progression guard
@@ -127,8 +132,9 @@ The action creates or reuses the release tag `vX.Y.Z` and also updates floating 
 
 - `vX`
 - `vX.Y`
+- `latest`
 
-For example, releasing `v1.2.3` updates `v1` and `v1.2` to point to the same commit.
+Each floating tag moves only for the newest release in its range. For example, releasing `v1.2.3` after `v2.0.0` can advance `v1` and `v1.2` while leaving `latest` on `v2.0.0`.
 
 The action works for both:
 
@@ -139,7 +145,11 @@ The composite action is intended to run on Linux GitHub Actions runners. It vali
 
 ## Release assets
 
-GoReleaser is run with `release --clean --skip=announce`, so GoReleaser natively handles publishing GitHub Releases plus optional Homebrew and Scoop targets configured in your `.goreleaser.yml`.
+GoReleaser `goreleaser_version` (pinned by default) is run with `release --clean --skip=announce`, so GoReleaser natively handles publishing GitHub Releases plus optional Homebrew and Scoop targets configured in your `.goreleaser.yml`.
+
+GoReleaser builds after the release tag is pushed. A build failure can leave that tag on the remote. Fix the failure and retry the same version on the same commit.
+
+GitHub’s Latest release label is separate from the floating Git tags. For a backport, set `release.make_latest: false` in the GoReleaser configuration used for that run.
 
 This action still relies on GoReleaser output in `dist/` for apt publishing, so you should continue generating `.deb` artifacts with GoReleaser `nfpms`.
 
@@ -181,10 +191,10 @@ The same `.deb` files remain attached to the GitHub Release as downloadable asse
 
 Notes:
 
-- `github_token` is used for tag/release/current-repository operations.
+- `github_token` is used for GoReleaser publishing and as the default `apt_repo_token`. Commits and tags pushed to the current repository use the credentials persisted by `actions/checkout`, so keep its default `persist-credentials: true`; passing a PAT as `github_token` does not change those pushes or bypass branch protection.
 - For `apt_repo` clone/push operations, the action uses `apt_repo_token` when provided; otherwise it falls back to `github_token`.
 - For the initial target repository described in this repo, set `apt_repo` to `MiguelRodo/apt-miguelrodo`.
-- When `apt_signing_key` is omitted, the action publishes only the unsigned `Release` file and removes any stale `InRelease` / `Release.gpg`. Use this mode for repositories that do not require signature verification.
+- Supply `apt_signing_key` for signed repositories. Publishing without a key is supported only for unsigned repositories.
 - The public key published as `KEY.gpg` in the apt repository must match the private key supplied via `apt_signing_key`. To extract the public key from your private key and commit it to the apt repository, run:
   ```sh
   gpg --export --armor <FINGERPRINT> > KEY.gpg
@@ -206,7 +216,7 @@ Notes:
 This action adds release workflow capabilities around GoReleaser:
 
 - **Version management:** resolves explicit or bumped semver versions and can enforce strict progression.
-- **Floating tags:** automatically updates `vX` and `vX.Y` aliases alongside `vX.Y.Z`.
+- **Floating tags:** updates `vX`, `vX.Y` and `latest` when the version is newest in their respective ranges.
 - **APT repository management:** publishes `.deb` artifacts to a full apt repository layout and can sign metadata (`Release`, `InRelease`, `Release.gpg`) with GPG.
 
 Use GoReleaser config (`.goreleaser.yml`) for native publishers such as GitHub Releases, Homebrew, and Scoop.

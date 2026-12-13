@@ -1,6 +1,6 @@
 # Rust Version and Release Action
 
-Standalone composite action for pure Rust releases. It resolves a semantic version, optionally validates strict progression from the latest semver tag, updates `Cargo.toml`, creates/pushes the release tag, updates floating major/minor tags, builds `.deb` packages natively with `cargo-deb`, publishes a GitHub Release, and can also publish generated `.deb` artifacts to a separate GitHub repository as a structured apt repository.
+Standalone composite action for pure Rust releases. It resolves a semantic version, optionally validates strict progression from the latest semver tag, updates `Cargo.toml` and `Cargo.lock`, builds `.deb` packages natively with `cargo-deb`, commits and pushes the version bump, creates/pushes the release tag, publishes a GitHub Release, updates the floating major, minor and `latest` tags, and can also publish generated `.deb` artifacts to a separate GitHub repository as a structured apt repository.
 
 ## Usage
 
@@ -44,6 +44,10 @@ on:
         required: false
         type: string
 
+concurrency:
+  group: publish-release
+  queue: max
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -67,7 +71,7 @@ jobs:
 ```
 
 > [!IMPORTANT]
-> Use `fetch-depth: 0` on checkout so the action can inspect existing tags.
+> `fetch-depth: 0` on checkout is required so the action can inspect existing tags. On `workflow_dispatch`, run from a branch the checkout credentials can push to, because the version bump is committed and pushed to it.
 >
 > This action currently supports Linux runners only. Use a Linux runner such as `ubuntu-latest`.
 
@@ -77,14 +81,15 @@ jobs:
 
 | Input | Description | Required | Default |
 | --- | --- | :---: | --- |
-| `github_token` | GitHub token for pushing tags and publishing releases. | Yes | — |
+| `github_token` | GitHub token for publishing the GitHub Release and default apt_repo_token; pushes to this repository use the checkout credentials. | Yes | — |
 | `apt_repo_token` | Token with write access to apt_repo; defaults to github_token. | No | `""` |
-| `apt_signing_key` | ASCII-armoured GPG private key for signing APT metadata; leave blank for unsigned metadata. | No | `""` |
+| `apt_signing_key` | ASCII-armoured GPG private key for signing APT metadata; required for an already signed repository. | No | `""` |
 | `apt_signing_key_passphrase` | Passphrase for apt_signing_key; leave blank for an unencrypted key. | No | `""` |
 | `version` | Exact release version in X.Y.Z form (e.g. 1.2.3). Leave blank to use bump_type. | No | `""` |
 | `bump_type` | Version component to bump: patch, minor, or major. Leave blank when version is set. | No | `""` |
 | `version_force` | Set true to allow non-sequential versions (e.g. downgrades or skipped increments). | No | `false` |
 | `rust_version` | Rust toolchain to install (e.g. stable or 1.80.0). | No | `stable` |
+| `cargo_deb_version` | cargo-deb version to install with cargo install --locked. | No | `3.8.0` |
 | `apt_repo` | APT target repository as owner/name; leave blank to skip APT publishing. | No | `""` |
 <!-- action-inputs:end -->
 
@@ -103,11 +108,14 @@ jobs:
 - If `bump_type` is provided, the action computes the next version from the latest
   semver tag using `scripts/apply-version-bump.sh`.
 - If `version` is provided, it is used directly (after stripping optional leading `v`).
-- If neither is provided, tag-triggered workflows use `github.ref_name`.
+- A pushed release tag takes precedence over version inputs. A bump on an already tagged commit reuses its version.
 - If both are provided, the action fails.
 
-## Cargo.toml Version Bump
-Before creating the git tag, the action automatically updates `Cargo.toml` with the resolved version using `sed`, then commits and pushes the updated file.
+## Cargo version bump
+
+The action sets the `[package]` version in `Cargo.toml` and, when `Cargo.lock` exists, runs `cargo update --workspace` so only the workspace package entries change and `cargo build --locked` still works on the tag. It then builds the packages. Only after a successful build does it commit and push `Cargo.toml` (and a tracked `Cargo.lock`) and create the tag on that commit, so a failed build leaves the branch untouched and the run can be retried.
+
+For tag-push triggers the checkout is a detached tag, so nothing can be committed. `Cargo.toml` and any `Cargo.lock` must already be at the tag version; otherwise the action fails before building.
 
 ## Version progression guard
 
@@ -119,19 +127,20 @@ The action creates or reuses the release tag `vX.Y.Z` and also updates floating 
 
 - `vX`
 - `vX.Y`
+- `latest`
 
-For example, releasing `v1.2.3` updates `v1` and `v1.2` to point to the same commit.
+Each floating tag moves only for the newest release in its range. For example, releasing `v1.2.3` after `v2.0.0` can advance `v1` and `v1.2` while leaving `latest` on `v2.0.0`.
 
 The action works for both:
 
-- tag-driven workflows (`push.tags`, where the tag name becomes the release version)
+- tag-driven workflows (`push.tags`, where the tag name becomes the release version and `Cargo.toml` must already match it)
 - manual `workflow_dispatch` runs (where you provide `version` or `bump_type`)
 
 The composite action is intended to run on Linux GitHub Actions runners. It validates `runner.os == Linux` before continuing because its release asset collection and APT publishing steps rely on Linux/GNU tooling.
 
 ## Release assets
 
-The action uses `cargo-deb` to build native Debian packages directly from `Cargo.toml` metadata, placing them in `dist/`.
+The action uses `cargo-deb` to build native Debian packages directly from `Cargo.toml` metadata, placing them in `dist/`. `cargo-deb` is installed with `cargo install --locked` at the pinned `cargo_deb_version`.
 
 All files located in `dist/` are subsequently published via the standard `softprops/action-gh-release`.
 
@@ -158,10 +167,10 @@ The same `.deb` files remain attached to the GitHub Release as downloadable asse
 
 Notes:
 
-- `github_token` is used for tag/release/current-repository operations.
+- `github_token` is used for publishing the GitHub Release and as the default `apt_repo_token`. Commits and tags pushed to the current repository use the credentials persisted by `actions/checkout`, so keep its default `persist-credentials: true`; passing a PAT as `github_token` does not change those pushes or bypass branch protection.
 - For `apt_repo` clone/push operations, the action uses `apt_repo_token` when provided; otherwise it falls back to `github_token`.
 - For the initial target repository described in this repo, set `apt_repo` to `MiguelRodo/apt-miguelrodo`.
-- When `apt_signing_key` is omitted, the action publishes only the unsigned `Release` file and removes any stale `InRelease` / `Release.gpg`. Use this mode for repositories that do not require signature verification.
+- Supply `apt_signing_key` for signed repositories. Publishing without a key is supported only for unsigned repositories.
 - The public key published as `KEY.gpg` in the apt repository must match the private key supplied via `apt_signing_key`. To extract the public key from your private key and commit it to the apt repository, run:
   ```sh
   gpg --export --armor <FINGERPRINT> > KEY.gpg
@@ -183,8 +192,8 @@ Notes:
 This action adds comprehensive release workflow capabilities:
 
 - **Version management:** resolves explicit or bumped semver versions and can enforce strict progression.
-- **Cargo updates:** automatically bumps and commits `Cargo.toml`.
-- **Floating tags:** automatically updates `vX` and `vX.Y` aliases alongside `vX.Y.Z`.
+- **Cargo updates:** automatically bumps and commits `Cargo.toml` and `Cargo.lock` after a successful build.
+- **Floating tags:** updates `vX`, `vX.Y` and `latest` when the version is newest in their respective ranges.
 - **APT repository management:** publishes `.deb` artifacts to a full apt repository layout and can sign metadata (`Release`, `InRelease`, `Release.gpg`) with GPG.
 
 ## Debian publication history

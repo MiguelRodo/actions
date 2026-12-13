@@ -16,7 +16,7 @@ Reusable composite GitHub Actions for common CI/CD tasks.
 | [Pre-build Dev Container](prebuild-devcontainer.qmd) | Builds a devcontainer, pushes it to a container registry tagged with a git tag and SemVer aliases, and optionally updates the prebuild JSON. |
 | [Publish Quarto Site](publish-quarto-site.qmd) | Publishes a Quarto site to the gh-pages branch, creating the branch if it does not already exist. |
 | [R Version and Release](r-version-release.qmd) | Bumps the version in DESCRIPTION, builds the R package, pushes floating tags, and publishes a GitHub Release with the tarball. |
-| [Rust Version and Release](rust-version-release.qmd) | Determines a Rust project release version, validates semver progression, creates and pushes a git tag, then builds .deb with cargo-deb and can publish generated .deb artifacts to apt. |
+| [Rust Version and Release](rust-version-release.qmd) | Determines a Rust project release version, validates semver progression, builds Debian packages before pushing the version and tag, and optionally publishes them to apt. |
 | [Version and Release](version-release.qmd) | Bumps versions for Python (pyproject.toml) and R (DESCRIPTION) packages when present, creates a versioned git tag, updates floating major/minor tags, and publishes a GitHub Release. |
 <!-- action-catalogue:end -->
 

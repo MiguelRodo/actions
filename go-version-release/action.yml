@@ -10,14 +10,14 @@ branding:
 
 inputs:
   github_token:
-    description: "GitHub token for pushing tags and publishing releases."
+    description: "GitHub token for GoReleaser publishing and default apt_repo_token; pushes to this repository use the checkout credentials."
     required: true
   apt_repo_token:
     description: "Token with write access to apt_repo; defaults to github_token."
     required: false
     default: ""
   apt_signing_key:
-    description: "ASCII-armoured GPG private key for signing APT metadata; leave blank for unsigned metadata."
+    description: "ASCII-armoured GPG private key for signing APT metadata; required for an already signed repository."
     required: false
     default: ""
   apt_signing_key_passphrase:
@@ -56,6 +56,10 @@ inputs:
     description: "Token for publishing Homebrew formulae to an external repository."
     required: false
     default: ""
+  goreleaser_version:
+    description: "GoReleaser version to run (e.g. v2.20.6)."
+    required: false
+    default: "v2.20.6"
 outputs:
   version:
     description: "Released version without a leading v (e.g. 1.2.3)."
@@ -115,6 +119,7 @@ runs:
     - name: Run GoReleaser
       uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
       with:
+        version: ${{ inputs.goreleaser_version }}
         args: release --clean --skip=announce --config "${{ inputs.goreleaser_config }}"
       env:
         GITHUB_TOKEN: ${{ inputs.github_token }}
