@@ -189,7 +189,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#usage" id="toc-usage" class="nav-link active" data-scroll-target="#usage">Usage</a>
+  <li><a href="#archive-requirements" id="toc-archive-requirements" class="nav-link active" data-scroll-target="#archive-requirements">Archive requirements</a></li>
+  <li><a href="#usage" id="toc-usage" class="nav-link" data-scroll-target="#usage">Usage</a>
   <ul class="collapse">
   <li><a href="#with-an-encrypted-gpg-signing-key" id="toc-with-an-encrypted-gpg-signing-key" class="nav-link" data-scroll-target="#with-an-encrypted-gpg-signing-key">With an encrypted GPG signing key</a></li>
   <li><a href="#with-an-unencrypted-gpg-signing-key-no-passphrase" id="toc-with-an-unencrypted-gpg-signing-key-no-passphrase" class="nav-link" data-scroll-target="#with-an-unencrypted-gpg-signing-key-no-passphrase">With an unencrypted GPG signing key (no passphrase)</a></li>
@@ -231,6 +232,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>The workflow must grant <strong><code>contents: write</code></strong> permission so the token can push the rewritten history.</p>
 <p>This action supports <strong>Linux runners only</strong>. Use <code>ubuntu-latest</code> or another Linux runner.</p>
 </blockquote>
+<section id="archive-requirements" class="level2">
+<h2 class="anchored" data-anchor-id="archive-requirements">Archive requirements</h2>
+<p><strong>Before upgrading</strong>, add <code>archive_repositories</code> to the caller. Map each Debian package name to the GitHub repository that publishes it. Keep the original asset filename in APT. Select an action commit that includes this check. Older pins do not enforce it.</p>
+<p>For every removal candidate, the action looks up the published <code>vX.Y.Z</code> release, ignoring the Debian epoch and revision when choosing the release tag. It downloads the uploaded asset with the exact same filename and compares the SHA-256 of its bytes against the local package. This checks the entire file, including its package metadata and architecture. It also checks the Git history for different contents under the same path.</p>
+<p>If any check fails, the whole run fails before the rewrite. Every package stays in place. Check the named asset and restore a missing upstream release or add the package version to <code>keep</code> while investigating. A successful check proves availability at prune time. Protect upstream assets against future deletion separately.</p>
+<p>The GitHub CLI reads releases using the workflow’s GitHub token. Public upstream releases are supported. If a release is inaccessible the run stops. An empty plan still checks that the map is present and well formed, but makes no release requests.</p>
+</section>
 <section id="usage" class="level2">
 <h2 class="anchored" data-anchor-id="usage">Usage</h2>
 <section id="with-an-encrypted-gpg-signing-key" class="level3">
@@ -261,12 +269,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/apt-repo-prune@v3</span></span>
 <span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">with</span><span class="kw">:</span></span>
 <span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">token</span><span class="kw">:</span><span class="at"> ${{ secrets.GITHUB_TOKEN }}</span></span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">retention</span><span class="kw">:</span><span class="at"> ${{ inputs.retention || 'latest-per-major' }}</span></span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="co">          # Optional: versions that consumers pin and must never be pruned.</span></span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="fu">          keep</span><span class="kw">: </span><span class="ch">|</span></span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>            mytool=1.4.2</span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_signing_key</span><span class="kw">:</span><span class="at"> ${{ secrets.APT_SIGNING_KEY }}</span></span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_signing_key_passphrase</span><span class="kw">:</span><span class="at"> ${{ secrets.APT_SIGNING_KEY_PASSPHRASE }}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="fu">          archive_repositories</span><span class="kw">: </span><span class="ch">|</span></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>            pj=MiguelRodo/pj</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>            projects=MiguelRodo/github-projects-skill</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>            repos=MiguelRodo/repos</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>            setupmjr=MiguelRodo/setupmjr</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">retention</span><span class="kw">:</span><span class="at"> ${{ inputs.retention || 'latest-per-major' }}</span></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a><span class="co">          # Optional: versions that consumers pin and must never be pruned.</span></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a><span class="fu">          keep</span><span class="kw">: </span><span class="ch">|</span></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>            setupmjr=0.10.0</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_signing_key</span><span class="kw">:</span><span class="at"> ${{ secrets.APT_SIGNING_KEY }}</span></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_signing_key_passphrase</span><span class="kw">:</span><span class="at"> ${{ secrets.APT_SIGNING_KEY_PASSPHRASE }}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="with-an-unencrypted-gpg-signing-key-no-passphrase" class="level3">
 <h3 class="anchored" data-anchor-id="with-an-unencrypted-gpg-signing-key-no-passphrase">With an unencrypted GPG signing key (no passphrase)</h3>
@@ -296,9 +309,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/apt-repo-prune@v3</span></span>
 <span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">with</span><span class="kw">:</span></span>
 <span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">token</span><span class="kw">:</span><span class="at"> ${{ secrets.GITHUB_TOKEN }}</span></span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">retention</span><span class="kw">:</span><span class="at"> ${{ inputs.retention || 'latest-per-major' }}</span></span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_signing_key</span><span class="kw">:</span><span class="at"> ${{ secrets.APT_SIGNING_KEY }}</span></span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="co">          # apt_signing_key_passphrase is omitted — unencrypted keys do not need it</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a><span class="fu">          archive_repositories</span><span class="kw">: </span><span class="ch">|</span></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>            pj=MiguelRodo/pj</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>            projects=MiguelRodo/github-projects-skill</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>            repos=MiguelRodo/repos</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>            setupmjr=MiguelRodo/setupmjr</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">retention</span><span class="kw">:</span><span class="at"> ${{ inputs.retention || 'latest-per-major' }}</span></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_signing_key</span><span class="kw">:</span><span class="at"> ${{ secrets.APT_SIGNING_KEY }}</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="co">          # apt_signing_key_passphrase is omitted — unencrypted keys do not need it</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <!-- action-inputs:start -->
 <!-- Generated from apt-repo-prune/action.yml by scripts/generate-action-docs.py. Do not edit this block manually. -->
 </section>
@@ -340,12 +358,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td><code>""</code></td>
 </tr>
 <tr class="even">
+<td><code>archive_repositories</code></td>
+<td>Upstream GitHub Releases for each Debian package, one package=owner/repository per line. Pruning stops if any removal candidate lacks a verified archive.</td>
+<td style="text-align: center;">Yes</td>
+<td>—</td>
+</tr>
+<tr class="odd">
 <td><code>apt_signing_key</code></td>
 <td>Optional ASCII-armored GPG private key for signing the regenerated apt metadata. Required when the repository already has InRelease or Release.gpg; the prune fails rather than publish unsigned metadata for a signed repository.</td>
 <td style="text-align: center;">No</td>
 <td><code>""</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>apt_signing_key_passphrase</code></td>
 <td>Optional passphrase for apt_signing_key.</td>
 <td style="text-align: center;">No</td>
@@ -361,7 +385,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>Clone</strong> – The current repository is cloned with its full history using the provided token for authentication.</li>
 <li><strong>Validate structure</strong> – The action checks that <code>pool/main/</code> and <code>dists/stable/</code> exist (the layout produced by <code>go-version-release</code>).</li>
 <li><strong>Select files to remove</strong> – <code>scripts/apt-prune-select-versions.sh</code> reads every <code>.deb</code> file via <code>dpkg-deb</code>, groups versions by <code>(package, arch)</code>, and outputs the relative paths of files that fall outside the retention window. Versions listed in <code>keep</code> are skipped entirely: they are never removed and do not count towards retention.</li>
-<li><strong>Check signing</strong> – If the repository already has <code>dists/stable/InRelease</code> or <code>Release.gpg</code> and no <code>apt_signing_key</code> is supplied, the action fails before rewriting anything rather than publish unsigned metadata for a signed repository.</li>
+<li><strong>Verify archives</strong> – Validate the repository map. If the plan is empty, exit without downloads or signing. Otherwise check every candidate against the mapped upstream release and its Git history.</li>
+<li><strong>Check signing</strong> – Stop before rewriting history if the repository already has <code>dists/stable/InRelease</code> or <code>Release.gpg</code> and no <code>apt_signing_key</code> was supplied.</li>
 <li><strong>Rewrite history</strong> – <a href="https://github.com/newren/git-filter-repo"><code>git filter-repo</code></a> removes the selected files from every commit, including the root commit when it contains target files (which will change the root commit SHA).</li>
 <li><strong>Regenerate metadata</strong> – <code>Packages</code>, <code>Packages.gz</code>, and <code>Release</code> are rebuilt from the remaining <code>.deb</code> files. When <code>apt_signing_key</code> is supplied, <code>InRelease</code> (clearsigned) and <code>Release.gpg</code> (detached signature) are also regenerated.</li>
 <li><strong>Force-push with a lease</strong> – The rewritten history is pushed to the repository’s default branch with <code>--force-with-lease</code> against the commit that was cloned. If another workflow publishes a package in the meantime the push is rejected and the run fails without discarding that package; run the prune again afterwards.</li>
@@ -370,7 +395,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="notes" class="level2">
 <h2 class="anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li>The action requires <code>dpkg-deb</code>, <code>dpkg-scanpackages</code>, and <code>apt-ftparchive</code> to be available on the runner. These are pre-installed on <code>ubuntu-latest</code>.</li>
+<li>The action requires <code>gh</code>, <code>jq</code>, <code>sha256sum</code>, <code>dpkg-deb</code>, <code>dpkg-scanpackages</code>, and <code>apt-ftparchive</code> to be available on the runner. These are pre-installed on <code>ubuntu-latest</code>.</li>
 <li><code>git-filter-repo</code> is installed automatically via <code>pip</code> if it is not already present.</li>
 <li>Only <code>.deb</code> files with plain <code>X.Y.Z</code> upstream versions are considered, optionally with an epoch (<code>1:2.0.0</code>) and a Debian revision starting with a digit (<code>2.0.0-1</code>). Other versions, such as <code>2.0.0-rc1</code>, are left untouched. Versions are compared with <code>dpkg --compare-versions</code> including the epoch; the epoch is ignored only when grouping versions into major or minor series.</li>
 <li><code>keep</code> entries are <code>package=version</code>, separated by newlines or commas, and apply to every architecture. The version must match the package’s <code>Version</code> field exactly, including any epoch.</li>
