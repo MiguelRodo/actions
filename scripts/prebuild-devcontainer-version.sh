@@ -36,11 +36,11 @@ if [[ "$IMAGE_NAME" == ghcr.io/* ]]; then
     CODE=$(curl -sS -o "$BODY" -w '%{http_code}' \
       -H "Authorization: Bearer ${TOKEN}" -H "Accept: application/vnd.github+json" "$URL") || CODE=000
     if [[ "$CODE" == 404 && "$PAGE" == 1 ]]; then
-      if [[ "$ENDPOINT" == user ]]; then
+      if [[ "$ENDPOINT" == "users/$OWNER" ]]; then
         echo "Notice: no existing versions found for ${IMAGE_NAME}." >&2
         break
       fi
-      ENDPOINT=user
+      ENDPOINT="users/$OWNER"
       continue
     fi
     if [[ "$CODE" != 200 ]] || ! COUNT=$(jq -ers '
@@ -99,6 +99,11 @@ else
   exit 1
 fi
 
+if [[ "$IMAGE_TAG" =~ ^(.+-)?v[0-9]+(\.[0-9]+)?$ || ( "$GITHUB_REF" == refs/tags/* && "$IMAGE_TAG" == latest ) ]]; then
+  echo "Error: $IMAGE_TAG is a floating alias. Publish a full release version instead." >&2
+  exit 1
+fi
+
 TAG_PREFIX=""
 NEW_VERSION=""
 if [[ "$IMAGE_TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
@@ -108,24 +113,19 @@ elif [[ "$IMAGE_TAG" =~ ^(.+)-v([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
   NEW_VERSION="${BASH_REMATCH[2]}.${BASH_REMATCH[3]}.${BASH_REMATCH[4]}"
 fi
 
+# Compare the prefix literally. Dots in names such as py.10 are not wildcards.
+EXISTING=$(awk -v prefix="${TAG_PREFIX}v" -v current="$IMAGE_TAG" '
+  $0 != current && index($0, prefix) == 1 {
+    version = substr($0, length(prefix) + 1)
+    if (version ~ /^[0-9]+\.[0-9]+\.[0-9]+$/) print version
+  }' <<<"$ALL_TAGS" | sort -V)
+PREV_VERSION=$(tail -n 1 <<<"$EXISTING")
+
 if [ "$VERSION_FORCE" = "true" ]; then
   echo "version_force=true; skipping version progression check." >&2
 elif [ -z "$NEW_VERSION" ]; then
   echo "Tag '${IMAGE_TAG}' is not a SemVer tag; skipping version progression check." >&2
 else
-  if [ -z "$TAG_PREFIX" ]; then
-    SEMVER_GREP='^v[0-9]+\.[0-9]+\.[0-9]+$'
-  else
-    SEMVER_GREP="^${TAG_PREFIX}v[0-9]+\\.[0-9]+\\.[0-9]+\$"
-  fi
-
-  PREV_VERSION=$(printf '%s\n' "$ALL_TAGS" \
-    | grep -E "$SEMVER_GREP" \
-    | grep -vxF "$IMAGE_TAG" \
-    | sed "s/^${TAG_PREFIX}v//" \
-    | sort -V \
-    | tail -n 1 || true)
-
   if [ -z "$PREV_VERSION" ]; then
     echo "No previous SemVer version found for image; skipping version progression check." >&2
   else
@@ -142,19 +142,8 @@ elif grep -qFx "latest" <<<"$ALL_TAGS"; then
   echo "Found 'latest' tag. Using as cache source." >&2
   CACHE_TAG="latest"
 else
-  if [ -z "$TAG_PREFIX" ]; then
-    SEMVER_GREP='^v[0-9]+\.[0-9]+\.[0-9]+$'
-  else
-    SEMVER_GREP="^${TAG_PREFIX}v[0-9]+\\.[0-9]+\\.[0-9]+\$"
-  fi
-
-  PREV_TAG=$(printf '%s\n' "$ALL_TAGS" \
-    | grep -E "$SEMVER_GREP" \
-    | grep -vxF "$IMAGE_TAG" \
-    | sort -V \
-    | tail -n 1 || true)
-
-  if [ -n "$PREV_TAG" ]; then
+  if [ -n "$PREV_VERSION" ]; then
+    PREV_TAG="${TAG_PREFIX}v${PREV_VERSION}"
     echo "Found previous SemVer tag '${PREV_TAG}'. Using as cache source." >&2
     CACHE_TAG="$PREV_TAG"
   else
@@ -173,12 +162,7 @@ fi
 # versions it would cover, so a forced hotfix cannot move them backwards.
 ALIAS_TAGS=""
 MOVE_LATEST=false
-RELEASE_GREP="^${TAG_PREFIX}v[0-9]+\\.[0-9]+\\.[0-9]+\$"
-if grep -qE "$RELEASE_GREP" <<<"$IMAGE_TAG"; then
-  EXISTING=$(printf '%s\n' "$ALL_TAGS" \
-    | grep -E "$RELEASE_GREP" \
-    | grep -vxF "$IMAGE_TAG" \
-    | sed "s/^${TAG_PREFIX}v//" || true)
+if [[ -n "$NEW_VERSION" && "$IMAGE_TAG" == "${TAG_PREFIX}v${NEW_VERSION}" ]]; then
   # Succeed when NEW_VERSION is at least every existing version matching $1.
   newest_in() {
     local top

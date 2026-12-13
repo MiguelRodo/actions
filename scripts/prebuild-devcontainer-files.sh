@@ -11,7 +11,6 @@ resolve_path() {
   local subfolder
 
   [[ -n "$path" ]] || die "devcontainer_path must not be empty."
-  [[ "$path" != /* ]] || die "devcontainer_path must be relative to the repository root."
   if ! printf '%s' "$path" |
     jq -eRs 'explode | all(.[]; . >= 32 and . != 127)' >/dev/null; then
     die "devcontainer_path must not contain control characters."
@@ -27,6 +26,7 @@ resolve_path() {
   [[ -n "$path" && "$path" != "." ]] || die "devcontainer_path must name a directory."
   [[ "/$path/" != *"/../"* ]] || die "devcontainer_path must not traverse outside the repository."
 
+  [[ "$path" != /* ]] || die "devcontainer_path must be relative to the repository root."
   subfolder="$(dirname -- "$path")"
   if [[ "$subfolder" == "." ]]; then
     subfolder=""

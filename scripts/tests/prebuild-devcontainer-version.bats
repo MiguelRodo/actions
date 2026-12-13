@@ -86,7 +86,7 @@ MOCK
   [ "$status" -eq 0 ]
   [ "$(wc -l < "$MOCK_CURL_LOG")" -eq 2 ]
   grep -q '/orgs/octo/packages/container/pkg/versions' "$MOCK_CURL_LOG"
-  grep -q '/user/packages/container/pkg/versions' "$MOCK_CURL_LOG"
+  grep -q '/users/octo/packages/container/pkg/versions' "$MOCK_CURL_LOG"
 }
 
 @test "git tag trigger remains a version source" {
@@ -256,4 +256,26 @@ MOCK
   run env PATH="$MOCK_BIN:$PATH" "$SCRIPT" registry.example/repo "" patch false refs/heads/main
   [ "$status" -eq 0 ]
   [[ "$output" == *'"image_tag": "v0.0.1"'* ]]
+}
+
+@test "short tags cannot replace floating aliases directly" {
+  write_skopeo_mock
+  export MOCK_SKOPEO_RESPONSE="$BATS_TEST_TMPDIR/response"
+  echo '{"Tags":["v1.18.0"]}' >"$MOCK_SKOPEO_RESPONSE"
+  for tag in v1 v1.18 python-v1 latest; do
+    run env PATH="$MOCK_BIN:$PATH" "$SCRIPT" registry.example/repo "" "" true "refs/tags/$tag"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"floating alias"* ]]
+  done
+}
+
+@test "a dot in a release prefix matches only a literal dot" {
+  write_skopeo_mock
+  export MOCK_SKOPEO_RESPONSE="$BATS_TEST_TMPDIR/response"
+  echo '{"Tags":["py310-v1.2.3","py.10-v1.0.0"]}' >"$MOCK_SKOPEO_RESPONSE"
+  run env PATH="$MOCK_BIN:$PATH" "$SCRIPT" registry.example/repo py.10-v1.0.1 "" false refs/heads/main
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'"alias_tags": "py.10-v1.0,py.10-v1"'* ]]
+  [[ "$output" == *'"move_latest": false'* ]]
+  [[ "$output" == *'"cache_from": "registry.example/repo:py.10-v1.0.0"'* ]]
 }

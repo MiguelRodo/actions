@@ -4,6 +4,7 @@
 # tag is pushed, or on manual dispatch. v1.2.3 publishes the main branch's
 # image; python-v1.0.0 publishes v1.0.0 of the python branch's image.
 #
+# Before enabling tag pushes, update the v3.0.0 pin to a release with branch routing.
 # Copy this file into your repository's .github/workflows/ directory.
 
 name: Pre-build Dev Container
@@ -11,8 +12,8 @@ name: Pre-build Dev Container
 on:
   push:
     tags:
-      - 'v*'
-      - '*-v*'
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+      - '*-v[0-9]+.[0-9]+.[0-9]+*'
   workflow_dispatch:
     inputs:
       version:
@@ -52,7 +53,7 @@ jobs:
 
       - name: Pre-build Dev Container
         id: prebuild
-        uses: MiguelRodo/actions/prebuild-devcontainer@69940f9e6e90be0fc95119edee42ac04fab63849 # prebuild tag routing and registry fixes
+        uses: MiguelRodo/actions/prebuild-devcontainer@bf850afe48d42ac221079cfede39021d0574c15a # v3.0.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           version: ${{ inputs.version }}
