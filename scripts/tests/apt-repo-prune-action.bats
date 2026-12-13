@@ -34,9 +34,7 @@ EOF
 
   chmod +x "$MOCK_BIN"/*
   export PATH="$MOCK_BIN:$PATH"
-  export GITHUB_OUTPUT="$TEST_ROOT/output"
   export RUNNER_TEMP="$TEST_ROOT"
-  : > "$GITHUB_OUTPUT"
 }
 
 teardown() {
@@ -113,25 +111,24 @@ make_deb() {
   ! grep -E -q 'git remote (add|set-url).*x-access-token' "$PRUNE_SCRIPT"
 }
 
-@test "plan treats an empty repository as a successful no-op and cleans the clone" {
+@test "plan treats an empty repository as a successful no-op and preserves the clone" {
   repo_dir="$TEST_ROOT/empty repo"
   mkdir -p "$repo_dir"
 
-  run "$PLAN_SCRIPT" latest "$repo_dir" "octo/apt repo" main
+  run "$PLAN_SCRIPT" latest "$repo_dir" "octo/apt repo"
   [ "$status" -eq 0 ]
   [[ "$output" == *"repository has no packages"* ]]
-  [ "$(cat "$GITHUB_OUTPUT")" = "should_prune=false" ]
-  [ ! -d "$repo_dir" ]
+  [ -d "$repo_dir" ]
 }
 
-@test "plan rejects package pools without dists metadata and cleans the clone" {
+@test "plan rejects package pools without dists metadata and preserves the clone" {
   repo_dir="$TEST_ROOT/missing metadata"
   make_deb "$repo_dir" 1.0.0
 
-  run "$PLAN_SCRIPT" latest "$repo_dir" "octo/apt repo" main
+  run "$PLAN_SCRIPT" latest "$repo_dir" "octo/apt repo"
   [ "$status" -ne 0 ]
   [[ "$output" == *"expected dists/stable"* ]]
-  [ ! -d "$repo_dir" ]
+  [ -d "$repo_dir" ]
 }
 
 @test "plan reports no pruning when retention is already satisfied" {
@@ -139,30 +136,28 @@ make_deb() {
   make_deb "$repo_dir" 1.0.0
   mkdir -p "$repo_dir/dists/stable"
 
-  run "$PLAN_SCRIPT" latest "$repo_dir" "octo/apt" main
+  run "$PLAN_SCRIPT" latest "$repo_dir" "octo/apt"
   [ "$status" -eq 0 ]
-  [ "$(cat "$GITHUB_OUTPUT")" = "should_prune=false" ]
-  [ ! -d "$repo_dir" ]
+  [ -z "$output" ]
+  [ -d "$repo_dir" ]
 }
 
-@test "plan returns retained clone and exact removal file when pruning is required" {
+@test "plan returns exact removal paths when pruning is required" {
   repo_dir="$TEST_ROOT/prune"
   make_deb "$repo_dir" 1.0.0
   make_deb "$repo_dir" 2.0.0
   mkdir -p "$repo_dir/dists/stable"
 
-  run "$PLAN_SCRIPT" latest "$repo_dir" "octo/apt" release
+  run "$PLAN_SCRIPT" latest "$repo_dir" "octo/apt"
   [ "$status" -eq 0 ]
-  grep -Fxq "should_prune=true" "$GITHUB_OUTPUT"
-  grep -Fxq "apt_repo_dir=$repo_dir" "$GITHUB_OUTPUT"
-  grep -Fxq "default_branch=release" "$GITHUB_OUTPUT"
-  paths_file="$(sed -n 's/^paths_to_remove_file=//p' "$GITHUB_OUTPUT")"
-  [ -f "$paths_file" ]
-  [ "$(cat "$paths_file")" = "pool/main/d/demo/demo_1.0.0_amd64.deb" ]
+  [ "$output" = "pool/main/d/demo/demo_1.0.0_amd64.deb" ]
   [ -d "$repo_dir" ]
 }
 
 @test "orchestrator no-op clones securely, avoids a push, and cleans authentication" {
+  export GNUPGHOME="$TEST_ROOT/runner-keys" GPG_PASSPHRASE_FILE="$TEST_ROOT/runner-passphrase"
+  mkdir -p "$GNUPGHOME"
+  touch "$GNUPGHOME/keep" "$GPG_PASSPHRASE_FILE"
   git_log="$TEST_ROOT/git.log"
   askpass_path_file="$TEST_ROOT/askpass-path"
   export FAKE_GIT_LOG="$git_log"
@@ -211,6 +206,8 @@ EOF
   grep -q '^clone --branch release --single-branch https://github.com/owner/packages.git ' "$git_log"
   ! grep -q '^push ' "$git_log"
   [ ! -e "$(dirname "$(cat "$askpass_path_file")")" ]
+  [ -f "$GNUPGHOME/keep" ]
+  [ -f "$GPG_PASSPHRASE_FILE" ]
 }
 
 write_fake_git() {
@@ -298,4 +295,17 @@ run_prune() {
 @test "apt-prune-select-versions remains directly tested and syntax-valid" {
   [ -f "$SELECT_SCRIPT" ]
   bash -n "$SELECT_SCRIPT"
+}
+
+@test "invalid keep input preserves inherited credentials and cleans the temporary plan" {
+  export FAKE_GIT_LOG="$TEST_ROOT/git.log" APT_PRUNE_KEEP=invalid
+  export GNUPGHOME="$TEST_ROOT/runner-keys"
+  mkdir -p "$GNUPGHOME"
+  touch "$GNUPGHOME/keep"
+  write_fake_git
+  run_prune
+  [ "$status" -ne 0 ]
+  [ -f "$GNUPGHOME/keep" ]
+  ! compgen -G "$TEST_ROOT/apt-prune-paths-*"
+  ! grep -q '^push ' "$FAKE_GIT_LOG"
 }

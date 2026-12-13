@@ -22,11 +22,9 @@ fi
 
 APT_REPO_DIR=""
 PATHS_TO_REMOVE_FILE=""
-PLAN_OUTPUT=""
 cleanup() {
   [[ -n "$APT_REPO_DIR" ]] && rm -rf "$APT_REPO_DIR"
   [[ -n "$PATHS_TO_REMOVE_FILE" ]] && rm -f "$PATHS_TO_REMOVE_FILE"
-  [[ -n "$PLAN_OUTPUT" ]] && rm -f "$PLAN_OUTPUT"
   cleanup_git_askpass
   apt_repository_cleanup_signing
 }
@@ -47,25 +45,16 @@ git clone \
 # Lease the push on the commit we cloned so a concurrent publish fails the push.
 CLONED_SHA="$(git -C "$APT_REPO_DIR" rev-parse HEAD)"
 
-PLAN_OUTPUT="$(mktemp "${RUNNER_TEMP:-/tmp}/apt-prune-plan-output-XXXXXX")"
-GITHUB_OUTPUT="$PLAN_OUTPUT" "$SCRIPT_DIR/apt-prune-plan.sh" \
-  "$RETENTION" "$APT_REPO_DIR" "$GITHUB_REPOSITORY" "$DEFAULT_BRANCH"
+PATHS_TO_REMOVE_FILE="$(mktemp "${RUNNER_TEMP:-/tmp}/apt-prune-paths-XXXXXX")"
+"$SCRIPT_DIR/apt-prune-plan.sh" "$RETENTION" "$APT_REPO_DIR" "$GITHUB_REPOSITORY" > "$PATHS_TO_REMOVE_FILE"
 
-if grep -Fxq 'should_prune=false' "$PLAN_OUTPUT"; then
+if [[ ! -s "$PATHS_TO_REMOVE_FILE" ]]; then
   echo "No history rewrite or push required."
   exit 0
 fi
 
-if ! grep -Fxq 'should_prune=true' "$PLAN_OUTPUT"; then
-  echo "Error: prune planner did not return a valid decision." >&2
-  exit 1
-fi
-
-PATHS_TO_REMOVE_FILE="$(sed -n 's/^paths_to_remove_file=//p' "$PLAN_OUTPUT")"
-if [[ -z "$PATHS_TO_REMOVE_FILE" || ! -s "$PATHS_TO_REMOVE_FILE" ]]; then
-  echo "Error: prune planner did not return a non-empty removal list." >&2
-  exit 1
-fi
+printf 'Pruning the following files from history:\n'
+cat "$PATHS_TO_REMOVE_FILE"
 
 # Validate/import the signing key before rewriting history so a signing problem
 # cannot leave us with a rewritten repository that cannot be published safely.
