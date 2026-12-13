@@ -228,7 +228,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <!-- generated-from-action-readme -->
 <!-- This page is generated from go-version-release/README.md. -->
-<p>Standalone composite action for pure Go releases. It resolves a semantic version, optionally validates strict progression from the latest semver tag, creates/pushes the release tag, updates floating major/minor tags, runs GoReleaser for native publishing (GitHub Releases/Homebrew/Scoop via <code>.goreleaser.yml</code>), and can also publish generated <code>.deb</code> artifacts to a separate GitHub repository as a structured apt repository.</p>
+<p>Standalone composite action for pure Go releases. It resolves a semantic version, optionally validates strict progression from the latest semver tag, creates/pushes the release tag, runs GoReleaser for native publishing (GitHub Releases/Homebrew/Scoop via <code>.goreleaser.yml</code>), can publish generated <code>.deb</code> artifacts to a separate GitHub repository as a structured apt repository, and updates the floating major, minor and <code>latest</code> tags.</p>
 <section id="usage" class="level2">
 <h2 class="anchored" data-anchor-id="usage">Usage</h2>
 <p>Copy the following to <code>.github/workflows/go-version-release.yml</code>:</p>
@@ -274,31 +274,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">required</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span>
 <span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">type</span><span class="kw">:</span><span class="at"> string</span></span>
 <span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a><span class="fu">jobs</span><span class="kw">:</span></span>
-<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">release</span><span class="kw">:</span></span>
-<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">runs-on</span><span class="kw">:</span><span class="at"> ubuntu-latest</span></span>
-<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">permissions</span><span class="kw">:</span></span>
-<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">contents</span><span class="kw">:</span><span class="at"> write</span></span>
-<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">steps</span><span class="kw">:</span></span>
-<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> actions/checkout@v4</span></span>
-<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">with</span><span class="kw">:</span></span>
-<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">fetch-depth</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span>
-<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/go-version-release@v3</span></span>
-<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">with</span><span class="kw">:</span></span>
-<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">github_token</span><span class="kw">:</span><span class="at"> ${{ secrets.GITHUB_TOKEN }}</span></span>
-<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_repo_token</span><span class="kw">:</span><span class="at"> ${{ secrets.APT_REPO_TOKEN }}</span></span>
-<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_signing_key</span><span class="kw">:</span><span class="at"> ${{ secrets.APT_SIGNING_KEY }}</span></span>
-<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_signing_key_passphrase</span><span class="kw">:</span><span class="at"> ${{ secrets.APT_SIGNING_KEY_PASSPHRASE }}</span></span>
-<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">scoop_token</span><span class="kw">:</span><span class="at"> ${{ secrets.SCOOP_TAP_TOKEN }}</span></span>
-<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">homebrew_token</span><span class="kw">:</span><span class="at"> ${{ secrets.HOMEBREW_TAP_TOKEN }}</span></span>
-<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">version</span><span class="kw">:</span><span class="at"> ${{ inputs.version }}</span></span>
-<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">bump_type</span><span class="kw">:</span><span class="at"> ${{ inputs.bump_type != 'none' &amp;&amp; inputs.bump_type || '' }}</span></span>
-<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">version_force</span><span class="kw">:</span><span class="at"> ${{ inputs.version_force }}</span></span>
-<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">go_version</span><span class="kw">:</span><span class="at"> ${{ inputs.go_version }}</span></span>
-<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">goreleaser_config</span><span class="kw">:</span><span class="at"> ${{ inputs.goreleaser_config }}</span></span>
-<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_repo</span><span class="kw">:</span><span class="at"> ${{ inputs.apt_repo }}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a><span class="fu">concurrency</span><span class="kw">:</span></span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">group</span><span class="kw">:</span><span class="at"> publish-release</span></span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">queue</span><span class="kw">:</span><span class="at"> max</span></span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a><span class="fu">jobs</span><span class="kw">:</span></span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">release</span><span class="kw">:</span></span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">runs-on</span><span class="kw">:</span><span class="at"> ubuntu-latest</span></span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">permissions</span><span class="kw">:</span></span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">contents</span><span class="kw">:</span><span class="at"> write</span></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">steps</span><span class="kw">:</span></span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> actions/checkout@v4</span></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">with</span><span class="kw">:</span></span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">fetch-depth</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> MiguelRodo/actions/go-version-release@v3</span></span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">with</span><span class="kw">:</span></span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">github_token</span><span class="kw">:</span><span class="at"> ${{ secrets.GITHUB_TOKEN }}</span></span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_repo_token</span><span class="kw">:</span><span class="at"> ${{ secrets.APT_REPO_TOKEN }}</span></span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_signing_key</span><span class="kw">:</span><span class="at"> ${{ secrets.APT_SIGNING_KEY }}</span></span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_signing_key_passphrase</span><span class="kw">:</span><span class="at"> ${{ secrets.APT_SIGNING_KEY_PASSPHRASE }}</span></span>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">scoop_token</span><span class="kw">:</span><span class="at"> ${{ secrets.SCOOP_TAP_TOKEN }}</span></span>
+<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">homebrew_token</span><span class="kw">:</span><span class="at"> ${{ secrets.HOMEBREW_TAP_TOKEN }}</span></span>
+<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">version</span><span class="kw">:</span><span class="at"> ${{ inputs.version }}</span></span>
+<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">bump_type</span><span class="kw">:</span><span class="at"> ${{ inputs.bump_type != 'none' &amp;&amp; inputs.bump_type || '' }}</span></span>
+<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">version_force</span><span class="kw">:</span><span class="at"> ${{ inputs.version_force }}</span></span>
+<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">go_version</span><span class="kw">:</span><span class="at"> ${{ inputs.go_version }}</span></span>
+<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">goreleaser_config</span><span class="kw">:</span><span class="at"> ${{ inputs.goreleaser_config }}</span></span>
+<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">apt_repo</span><span class="kw">:</span><span class="at"> ${{ inputs.apt_repo }}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <blockquote class="blockquote">
-<p>[!IMPORTANT] Use <code>fetch-depth: 0</code> on checkout so the action can inspect existing tags.</p>
+<p>[!IMPORTANT] <code>fetch-depth: 0</code> on checkout is required so the action can inspect existing tags.</p>
 <p>This action currently supports Linux runners only. Use a Linux runner such as <code>ubuntu-latest</code>.</p>
 </blockquote>
 <!-- action-inputs:start -->
@@ -324,7 +328,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td><code>github_token</code></td>
-<td>GitHub token for pushing tags and publishing releases.</td>
+<td>GitHub token for GoReleaser publishing and default apt_repo_token; pushes to this repository use the checkout credentials.</td>
 <td style="text-align: center;">Yes</td>
 <td>—</td>
 </tr>
@@ -336,7 +340,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td><code>apt_signing_key</code></td>
-<td>ASCII-armoured GPG private key for signing APT metadata; leave blank for unsigned metadata.</td>
+<td>ASCII-armoured GPG private key for signing APT metadata; required for an already signed repository.</td>
 <td style="text-align: center;">No</td>
 <td><code>""</code></td>
 </tr>
@@ -394,6 +398,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: center;">No</td>
 <td><code>""</code></td>
 </tr>
+<tr class="odd">
+<td><code>goreleaser_version</code></td>
+<td>GoReleaser version to run (e.g.&nbsp;v2.20.6).</td>
+<td style="text-align: center;">No</td>
+<td><code>v2.20.6</code></td>
+</tr>
 </tbody>
 </table>
 <!-- action-inputs:end -->
@@ -427,7 +437,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ul>
 <li>If <code>bump_type</code> is provided, the action computes the next version from the latest semver tag using <code>scripts/apply-version-bump.sh</code>.</li>
 <li>If <code>version</code> is provided, it is used directly (after stripping optional leading <code>v</code>).</li>
-<li>If neither is provided, tag-triggered workflows use <code>github.ref_name</code>.</li>
+<li>A pushed release tag takes precedence over version inputs. A bump on an already tagged commit reuses its version.</li>
 <li>If both are provided, the action fails.</li>
 </ul>
 </section>
@@ -441,8 +451,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ul>
 <li><code>vX</code></li>
 <li><code>vX.Y</code></li>
+<li><code>latest</code></li>
 </ul>
-<p>For example, releasing <code>v1.2.3</code> updates <code>v1</code> and <code>v1.2</code> to point to the same commit.</p>
+<p>Each floating tag moves only for the newest release in its range. For example, releasing <code>v1.2.3</code> after <code>v2.0.0</code> can advance <code>v1</code> and <code>v1.2</code> while leaving <code>latest</code> on <code>v2.0.0</code>.</p>
 <p>The action works for both:</p>
 <ul>
 <li>tag-driven workflows (<code>push.tags</code>, where the tag name becomes the release version)</li>
@@ -452,7 +463,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="release-assets" class="level2">
 <h2 class="anchored" data-anchor-id="release-assets">Release assets</h2>
-<p>GoReleaser is run with <code>release --clean --skip=announce</code>, so GoReleaser natively handles publishing GitHub Releases plus optional Homebrew and Scoop targets configured in your <code>.goreleaser.yml</code>.</p>
+<p>GoReleaser <code>goreleaser_version</code> (pinned by default) is run with <code>release --clean --skip=announce</code>, so GoReleaser natively handles publishing GitHub Releases plus optional Homebrew and Scoop targets configured in your <code>.goreleaser.yml</code>.</p>
+<p>GoReleaser builds after the release tag is pushed. A build failure can leave that tag on the remote. Fix the failure and retry the same version on the same commit.</p>
+<p>GitHub’s Latest release label is separate from the floating Git tags. For a backport, set <code>release.make_latest: false</code> in the GoReleaser configuration used for that run.</p>
 <p>This action still relies on GoReleaser output in <code>dist/</code> for apt publishing, so you should continue generating <code>.deb</code> artifacts with GoReleaser <code>nfpms</code>.</p>
 <p>To publish Homebrew and Scoop, define native GoReleaser <code>brews:</code> and <code>scoops:</code> blocks in your <code>.goreleaser.yml</code>, and pass the required tokens.</p>
 <section id="recommended-goreleaser-outputs" class="level3">
@@ -491,10 +504,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>The same <code>.deb</code> files remain attached to the GitHub Release as downloadable assets.</p>
 <p>Notes:</p>
 <ul>
-<li><p><code>github_token</code> is used for tag/release/current-repository operations.</p></li>
+<li><p><code>github_token</code> is used for GoReleaser publishing and as the default <code>apt_repo_token</code>. Commits and tags pushed to the current repository use the credentials persisted by <code>actions/checkout</code>, so keep its default <code>persist-credentials: true</code>; passing a PAT as <code>github_token</code> does not change those pushes or bypass branch protection.</p></li>
 <li><p>For <code>apt_repo</code> clone/push operations, the action uses <code>apt_repo_token</code> when provided; otherwise it falls back to <code>github_token</code>.</p></li>
 <li><p>For the initial target repository described in this repo, set <code>apt_repo</code> to <code>MiguelRodo/apt-miguelrodo</code>.</p></li>
-<li><p>When <code>apt_signing_key</code> is omitted, the action publishes only the unsigned <code>Release</code> file and removes any stale <code>InRelease</code> / <code>Release.gpg</code>. Use this mode for repositories that do not require signature verification.</p></li>
+<li><p>Supply <code>apt_signing_key</code> for signed repositories. Publishing without a key is supported only for unsigned repositories.</p></li>
 <li><p>The public key published as <code>KEY.gpg</code> in the apt repository must match the private key supplied via <code>apt_signing_key</code>. To extract the public key from your private key and commit it to the apt repository, run:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">gpg</span> <span class="at">--export</span> <span class="at">--armor</span> <span class="op">&lt;</span>FINGERPRINT<span class="op">&gt;</span> <span class="op">&gt;</span> KEY.gpg</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>where <code>&lt;FINGERPRINT&gt;</code> is the fingerprint of your signing key. Users should install the key into a scoped keyring and reference it with <code>signed-by=</code> in their apt source entry:</p>
@@ -511,7 +524,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>This action adds release workflow capabilities around GoReleaser:</p>
 <ul>
 <li><strong>Version management:</strong> resolves explicit or bumped semver versions and can enforce strict progression.</li>
-<li><strong>Floating tags:</strong> automatically updates <code>vX</code> and <code>vX.Y</code> aliases alongside <code>vX.Y.Z</code>.</li>
+<li><strong>Floating tags:</strong> updates <code>vX</code>, <code>vX.Y</code> and <code>latest</code> when the version is newest in their respective ranges.</li>
 <li><strong>APT repository management:</strong> publishes <code>.deb</code> artifacts to a full apt repository layout and can sign metadata (<code>Release</code>, <code>InRelease</code>, <code>Release.gpg</code>) with GPG.</li>
 </ul>
 <p>Use GoReleaser config (<code>.goreleaser.yml</code>) for native publishers such as GitHub Releases, Homebrew, and Scoop.</p>
